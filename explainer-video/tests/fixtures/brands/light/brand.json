@@ -1,0 +1,11 @@
+{
+  "name": "Light test brand",
+  "logo": "brands/light/logo.svg",
+  "colors": {
+    "background": "#F7F4EE",
+    "surface": "#FFFFFF",
+    "accent": "#0F766E",
+    "text": "#1F2933"
+  },
+  "font": { "source": "google", "family": "Fraunces" }
+}

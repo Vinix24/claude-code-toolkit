@@ -1,0 +1,12 @@
+{
+  "title": "How a weekly report went from forty hours to five",
+  "label": "Case in 30 seconds",
+  "lang": "en",
+  "scenes": [
+    { "type": "title", "duration": 5, "kicker": "Case study", "title": "Forty hours of copy and paste", "subtitle": "What changed when one report was automated" },
+    { "type": "number", "duration": 6, "title": "Manual work that disappeared", "value": 87, "suffix": "%", "label": "less handwork per week" },
+    { "type": "bars", "duration": 7, "title": "Hours per week on the report", "unit": "h", "bars": [ { "label": "Before", "value": 40 }, { "label": "After", "value": 5 } ] },
+    { "type": "checklist", "duration": 7, "title": "Three steps that did it", "items": [ "Write down what you do twice", "Turn it into one script", "Let it run every morning" ] },
+    { "type": "closing", "duration": 6, "text": "The full write-up and the code are online.", "url": "github.com/Vinix24/claude-code-toolkit" }
+  ]
+}

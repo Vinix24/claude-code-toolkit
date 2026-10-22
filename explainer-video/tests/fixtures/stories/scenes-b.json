@@ -1,0 +1,10 @@
+{
+  "title": "Why a checked handover beats a long session",
+  "lang": "en",
+  "scenes": [
+    { "type": "title", "duration": 6, "title": "Long sessions get worse", "subtitle": "and nobody tells you when" },
+    { "type": "before-after", "duration": 9, "title": "One change in the routine", "before": { "label": "Before", "points": [ "One session runs all day", "Context fills up unseen", "Answers drift" ] }, "after": { "label": "After", "points": [ "A handover at set points", "A fresh session continues", "Answers stay sharp" ] } },
+    { "type": "statement", "duration": 7, "text": "Measure, then rotate.", "sub": "A number on the screen beats a feeling about the session." },
+    { "type": "closing", "duration": 8, "text": "Free and open source. Install it in two commands.", "url": "https://example.com/" }
+  ]
+}
