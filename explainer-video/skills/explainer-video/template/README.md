@@ -1,0 +1,17 @@
+# Explainer videos
+
+Made with [Remotion](https://www.remotion.dev) by the explainer-video skill. Remotion is free
+for individuals, for-profit organisations with up to 3 employees, non-profits and evaluation;
+larger companies need a Remotion Company License (https://remotion.pro).
+
+```
+npm run check  -- stories/<name>.json                  # validate brand and storyboard
+npm run stills -- stories/<name>.json --format both    # one still per scene
+npm run render -- stories/<name>.json --format 4x5     # the video, in out/
+npm run studio -- stories/<name>.json                  # Remotion Studio with this storyboard
+npm run typecheck
+```
+
+`brand.json` holds the brand. `stories/` holds one storyboard per video. Your own scenes go
+in `src/scenes/custom/`, your own compositions next to `src/Root.tsx`. Everything in
+`src/engine/` belongs to the engine and is replaced by an update; see `src/engine/README.md`.
