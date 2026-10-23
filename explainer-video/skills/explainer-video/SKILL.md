@@ -1,6 +1,6 @@
 ---
 name: explainer-video
-description: Turns a post, blog or idea into a short branded explainer video (30 to 60 seconds) with Remotion, in 4:5 for the LinkedIn feed and 9:16 for Reels, Shorts and TikTok. Asks for the user's logo, colours and website, installs Remotion into a project of their own, writes a storyboard, checks stills and renders an MP4, and can hand it to a LinkedIn post file. Also cuts and joins recordings with brand captions (experimental). Use when the user wants an explainer video or animation of a post or idea, a video version of a post, a short for LinkedIn, Reels or Shorts, or wants to update this video engine.
+description: Turns a post, blog or idea into a short branded explainer video (30 to 60 seconds) with Remotion, in 4:5 for the LinkedIn feed and 9:16 for Reels, Shorts and TikTok. Asks for the user's logo, colours and website, installs Remotion into a project of their own, writes a storyboard, checks stills and renders an MP4, and can hand it to a LinkedIn post file. Also makes branded "how it works" demos from screen recordings: Claude clicks through a website itself and records it, or records a program on the user's computer while the user demonstrates it, then adds smooth zoom on clicks, its own cursor and step labels in 16:9, 4:5 and 9:16. Also cuts and joins recordings with brand captions (experimental). Use when the user wants an explainer video or animation of a post or idea, a video version of a post, a short for LinkedIn, Reels or Shorts, a screen recording, product demo, walkthrough or how-it-works video of a website or program, or wants to update this video engine.
 argument-hint: "[post file or idea]"
 ---
 
@@ -22,9 +22,9 @@ skill: every step is a Node command (or Python for transcription), so it works o
 ## 1. Find the project
 
 Ask where the video project lives, or use the folder the user names. A folder with
-`.explainer-video-version` is a project: reuse it and go to step 4. Run
+`.explainer-video-version` is a project: reuse it and go to step 4 (step 8 for a screen recording). Run
 `$EV update <project> --json` once; when `upToDate` is false, tell the user an engine update
-is available (step 8) and go on.
+is available (step 9) and go on.
 
 No project yet: run `$EV doctor`. Node must be 18 or newer and npm must exist. If not, tell
 the user how to install Node (the report has the command for their system) and stop.
@@ -231,13 +231,160 @@ user before using it, and check every still and the result yourself.
 Captions show at most 3 words per page in 9:16 and 5 words in 4:5, with the active word in an
 accent box. Both are defaults that `maxWordsPerPage` overrides.
 
-## 8. Update the engine
+## 8. Screen recordings: how-it-works demos
+
+Two ways to record, one way to finish. Built for macOS, Windows and Linux, **tested on macOS
+only**; say so to a user on Windows or Linux.
+
+- **A website, and you drive the browser.** You write `walkthroughs/<name>/steps.json`; the
+  runner plays it in Chromium at a human pace and records it with Playwright.
+- **A program on the user's computer, and the user drives.** You record the screen with ffmpeg
+  while the user demonstrates; a small logger records the mouse at the same time.
+
+Both write `recording.mp4` and `events.json` (steps, click points, the target boxes and the
+cursor, in recording seconds and pixels) into the walkthrough folder. The render puts the
+recording on a brand stage with smooth zoom on each click, the demo's own cursor with a click
+ripple in the accent colour, numbered step labels, blur over private areas and the optional
+title and closing cards, in 16:9 (YouTube, websites, slides), 4:5 and 9:16. In 4:5 and 9:16 the
+window follows the zoom target or the cursor, so the action stays in view. Projects made with
+1.0 get this after an engine update (step 9), which also adds Playwright to `package.json`.
+
+The tool, from the project folder: `node src/engine/cli/screen.mjs <command>`, below as `$SCREEN`.
+
+### 8.1 Check what works here
+
+Run `$SCREEN doctor`. It reports ffmpeg, Playwright and its Chromium, Python for the cursor log,
+and tries a 1-second screen capture (the file is deleted at once).
+
+- **Web demos** need Playwright's Chromium. Tell the user what it downloads: Playwright's own
+  Chromium build, about 150 to 250 MB, into Playwright's cache (macOS `~/Library/Caches/ms-playwright`,
+  Windows `%LOCALAPPDATA%\ms-playwright`, Linux `~/.cache/ms-playwright`). Only after their OK,
+  run `npx playwright install chromium` in the project.
+- **Desktop demos** need ffmpeg on PATH (never install it yourself; give the user the command from
+  the report) and, for the cursor, Python 3. On macOS the app that runs Claude Code needs the
+  **Screen Recording** permission. If the doctor says it is missing, tell the user: System
+  Settings > Privacy & Security > Screen & System Audio Recording, switch it on for that app
+  (Terminal, iTerm2, Ghostty, Visual Studio Code, or the app tmux runs in), then quit and reopen
+  that app. **Never change that setting yourself, and never try to work around it.** No
+  Accessibility permission is needed: the cursor logger only reads the mouse position and the
+  left button. If the doctor says the screen is locked, a recording would only show the lock
+  screen. Windows: no permission is needed. Linux: X11 only; Wayland is refused with the reason.
+
+### 8.2 A website: write steps.json
+
+```json
+{
+  "url": "https://app.example.com/invoices",
+  "viewport": { "width": 1920, "height": 1080 },
+  "pace": "normal",
+  "blur": [{ "selector": "#account-email" }, { "x": 1500, "y": 20, "width": 380, "height": 60 }],
+  "steps": [
+    { "action": "click", "target": { "role": "button", "name": "New invoice" }, "label": "Start a new invoice" },
+    { "action": "click", "target": { "text": "Detailed" }, "label": "Choose a template" },
+    { "action": "type", "target": { "selector": "#customer" }, "text": "Acme Ltd", "label": "Fill in the customer" },
+    { "action": "hover", "target": { "role": "link", "name": "Preview" } },
+    { "action": "scroll", "by": 600, "label": "Check the lines" },
+    { "action": "wait", "seconds": 1 }
+  ]
+}
+```
+
+Actions: `goto` (`url`), `click`, `type` (`text`, optional `clear`), `hover`, `scroll` (`by`
+pixels, or `to` a target), `wait` (`seconds`), `press` (`key`: Enter, Escape, Tab, Space, the
+arrows, PageUp, PageDown, Home, End). A target is `{"role": "button", "name": "..."}`, `{"text":
+"..."}` or `{"selector": "..."}`, with optional `exact` and `nth`. Every step may have a `label`
+(at most 60 characters, the text on screen, in the user's language), `pause` (seconds after the
+step) and `zoom` (`true`, `false` or a factor from 1.1 to 2.5; clicks and typing zoom by default).
+`pace` is `calm`, `normal` or `brisk`. Look at the page first to pick targets; prefer roles and
+visible text over long selectors.
+
+**Safety, always:**
+
+- The runner **never pays or buys**: a step that looks like a payment, a purchase, a checkout
+  or a payment page is refused, also with `confirmedByUser`. Do not try to rephrase it past the check.
+- It **never types passwords, codes, card numbers or other secrets**, and never submits a login
+  form. Text that looks like a card number, IBAN, API key or token is refused.
+- It **stops before a final action**: send, publish, post, delete, share, submit, subscribe,
+  register and their Dutch forms, or any form submit that is not a search. Ask the user. Only
+  after their explicit yes, add `"confirmedByUser": true` to that step. Prefer a walkthrough
+  that stops before the final button.
+- The rules run twice: on steps.json before the browser opens, and on the real element just
+  before each click or Enter. A stop records and saves nothing.
+
+**A logged-in site:** add `"login": {"url": "https://app.example.com/login", "check": {"role":
+"button", "name": "Account"}}`. The first run opens a visible browser window with a persistent
+profile in `.browser-profiles/<name>/` inside the project (it has its own `.gitignore`; never
+commit it). Tell the user to log in there themselves; the run continues once `check` shows,
+when they press Enter in the terminal, or when they close the window. Later runs reuse the
+session; `--login` asks for a new login. You never fill in credentials.
+
+**Privacy:** `blur` selectors are blurred in the page itself while recording, so that data never
+reaches the recording. Rectangles (viewport pixels) are blurred in the render. Use a selector
+for personal data that moves with the page (names, e-mail addresses, amounts).
+
+Run `$SCREEN web walkthroughs/<name>` (add `--headed` to watch). A refusal names the step and the reason.
+
+### 8.3 A desktop program: the user demonstrates
+
+1. Ask what to show and which part of the screen. Tell the user that everything on that display
+   (or region) is recorded, to close or hide private windows, mail and notifications first, and
+   that the system cursor is left out and drawn again afterwards.
+2. `$SCREEN desktop walkthroughs/<name> --seconds 60 --countdown 3`, optionally `--region
+   x,y,width,height` (screen coordinates: points on a Mac, pixels on Windows and Linux) or
+   `--display 1`. Without `--seconds` it stops when the user presses Enter in the terminal; from
+   your own tool calls there is no terminal, so always give `--seconds`, or let the user run the
+   command in their own terminal.
+3. Without Python or on Wayland there is no cursor log: the video then has no cursor, no click
+   zoom and no ripples, and the command says so.
+
+### 8.4 demo.json, stills, render
+
+`walkthroughs/<name>/demo.json` is optional:
+
+```json
+{
+  "lang": "nl",
+  "title": { "kicker": "Demo", "title": "Een factuur in drie stappen" },
+  "closing": { "text": "Probeer het zelf.", "url": "example.com/invoices" },
+  "labels": [{ "click": 0, "text": "Kies een sjabloon" }, { "at": 6.5, "text": "Vul de klant in", "until": 9 }],
+  "zoom": { "enabled": true, "scale": 1.6 },
+  "cursor": { "enabled": true, "size": 1 },
+  "blur": [{ "x": 40, "y": 900, "width": 600, "height": 80, "from": 2, "to": 8 }],
+  "trim": { "start": 1.2, "end": 24 },
+  "fps": 30
+}
+```
+
+Labels of a desktop recording hang on a click (`click`: its number in events.json, from 0; it
+shows 0.6 seconds before that click and may set that click's `zoom`) or on a time (`at`, `until`,
+recording seconds). Labels from steps.json need nothing here. A label runs until the next one.
+Blur rectangles are in recording pixels. `labelNumbers: false` hides the step numbers.
+
+Then:
+
+```
+$SCREEN stills walkthroughs/<name> --format all
+```
+
+One still per step, just after the action, plus the title and closing card and a
+`contact-sheet.png` per format, in `out/<name>-<format>-stills/`. **Open them and look**: the
+action is in view and readable, labels fit, nothing private is visible (add blur and render the
+stills again), the cursor sits on the clicked element. Then:
+
+```
+$SCREEN render walkthroughs/<name> --format 16x9
+```
+
+`4x5`, `9x16`, a comma list or `all`. H.264 MP4s in `out/<name>-<format>.mp4`. Report paths,
+durations and sizes. The hand-off of step 5 works for these videos too.
+
+## 9. Update the engine
 
 `$EV update <project>` shows what changes in `src/engine/`, which engine files the user edited
 (those edits would be lost) and which pinned packages move. Show this to the user. Only after
 they agree: `$EV update <project> --yes`. It replaces `src/engine/` and the pinned versions in
 `package.json`, runs `npm install`, and never touches brand.json, stories, recordings, public,
-`src/Root.tsx`, `src/scenes/custom/` or `src/examples/`. Then run `npm run typecheck`.
+`src/Root.tsx`, `src/scenes/custom/`, `src/examples/`, `walkthroughs/` or `.browser-profiles/`. Then run `npm run typecheck`.
 
 ## Scenes in the user's own compositions
 
@@ -248,4 +395,5 @@ Every scene renders on its own inside `<BrandProvider brand={brand}>`, placed wi
 
 ## Not in scope
 
-Voice-over, music, face tracking, posting to LinkedIn, editing the logo itself.
+Voice-over, music, face tracking, posting to LinkedIn, editing the logo itself. In screen demos:
+sound, payments and purchases, typing credentials, and Wayland desktops.

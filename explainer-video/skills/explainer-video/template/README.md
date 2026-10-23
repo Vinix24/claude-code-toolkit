@@ -10,8 +10,16 @@ npm run stills -- stories/<name>.json --format both    # one still per scene
 npm run render -- stories/<name>.json --format 4x5     # the video, in out/
 npm run studio -- stories/<name>.json                  # Remotion Studio with this storyboard
 npm run typecheck
+
+node src/engine/cli/screen.mjs doctor                                   # what works for screen demos here
+node src/engine/cli/screen.mjs web walkthroughs/<name>                  # play and record steps.json
+node src/engine/cli/screen.mjs desktop walkthroughs/<name> --seconds 60 # record the screen while you demonstrate
+node src/engine/cli/screen.mjs stills walkthroughs/<name> --format all  # one still per step, a contact sheet
+node src/engine/cli/screen.mjs render walkthroughs/<name> --format 16x9 # the demo, in out/
 ```
 
-`brand.json` holds the brand. `stories/` holds one storyboard per video. Your own scenes go
-in `src/scenes/custom/`, your own compositions next to `src/Root.tsx`. Everything in
-`src/engine/` belongs to the engine and is replaced by an update; see `src/engine/README.md`.
+`brand.json` holds the brand. `stories/` holds one storyboard per video, `walkthroughs/` one
+folder per screen demo. `.browser-profiles/` holds login sessions of web walkthroughs; never
+commit it. Your own scenes go in `src/scenes/custom/`, your own compositions next to
+`src/Root.tsx`. Everything in `src/engine/` belongs to the engine and is replaced by an
+update; see `src/engine/README.md`.

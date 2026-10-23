@@ -1,6 +1,6 @@
 # explainer-video
 
-A Claude Code skill that turns a post or an idea into a short branded explainer video of 30 to 60 seconds, made with [Remotion](https://www.remotion.dev). It renders 4:5 for the LinkedIn feed and 9:16 for Reels, Shorts and TikTok.
+A Claude Code skill that turns a post or an idea into a short branded explainer video of 30 to 60 seconds, made with [Remotion](https://www.remotion.dev). It renders 4:5 for the LinkedIn feed and 9:16 for Reels, Shorts and TikTok. It also makes "how it works" demos from screen recordings: Claude clicks through a website itself, or records a program while you demonstrate it, and the engine adds smooth zoom on clicks, its own cursor and step labels in your brand, in 16:9, 4:5 and 9:16.
 
 **Remotion licence.** The skill installs Remotion into a project of yours with npm. Remotion is free for individuals, for-profit organisations with up to 3 employees, non-profits and evaluation. Larger companies need a Remotion Company License from [remotion.pro](https://remotion.pro). The skill shows this before it installs anything and only goes on when you agree. This repository holds no Remotion code: npm fetches it. Terms: [Remotion LICENSE.md](https://github.com/remotion-dev/remotion/blob/main/LICENSE.md).
 
@@ -36,13 +36,13 @@ Everything brand-related goes into one file, `brand.json`, checked with a zod sc
 
 ## What it installs
 
-When you agree to the Remotion licence, the skill copies a project template into a folder you choose and runs `npm install`. That installs `remotion` and every `@remotion/*` package pinned to exactly 4.0.448, React 19.2.3, zod 4.3.6 and TypeScript 5.9.3, and downloads the Chrome Headless Shell that Remotion renders with. Nothing is installed globally. The project also pins `yauzl` to 3.4.0 through npm `overrides`: with the version Remotion pulls in, the Chrome download stalls on Node 26.
+When you agree to the Remotion licence, the skill copies a project template into a folder you choose and runs `npm install`. That installs `remotion` and every `@remotion/*` package pinned to exactly 4.0.448, React 19.2.3, zod 4.3.6, TypeScript 5.9.3 and Playwright 1.63.0 (the npm package only; its Chromium comes later and only for web demos, see "Screen recordings"), and downloads the Chrome Headless Shell that Remotion renders with. Nothing is installed globally. The project also pins `yauzl` to 3.4.0 through npm `overrides`: with the version Remotion pulls in, the Chrome download stalls on Node 26.
 
 The project has two kinds of files:
 
 | Yours | The engine's |
 |---|---|
-| `brand.json`, `stories/`, `recordings/`, `public/`, `src/Root.tsx`, `src/scenes/custom/`, `src/examples/` | `src/engine/` |
+| `brand.json`, `stories/`, `recordings/`, `walkthroughs/`, `.browser-profiles/`, `public/`, `src/Root.tsx`, `src/scenes/custom/`, `src/examples/` | `src/engine/` |
 
 `src/engine/` is replaced as a whole when you update. Your files are never touched.
 
@@ -89,6 +89,46 @@ The skill can also cut and join recordings: it drops filler words and silences, 
 - Transcription runs on your own machine: mlx-whisper on Apple silicon, otherwise faster-whisper or openai-whisper. Audio is never sent to a cloud service. The Whisper package downloads its model once.
 - ffmpeg and ffprobe come from your PATH. The skill tells you how to install them (`brew install ffmpeg`, `winget install --id Gyan.FFmpeg -e`, `sudo apt install ffmpeg`) and never installs system software itself.
 
+## Screen recordings
+
+How-it-works demos, from a recording to a branded video. **Built for macOS, Windows and Linux; tested on macOS only.**
+
+**What Claude does itself: websites.** Claude writes `walkthroughs/<name>/steps.json` (start address, window size, and steps such as click, type, hover, scroll, wait and press, each with an optional label like "Choose a template"). A runner plays it in Chromium with [Playwright](https://playwright.dev) 1.63.0 at a human pace (curved mouse moves, a moment of aiming before each click, typing key by key), records the page and writes `events.json`: per step the time, the box of the target element and the click point, plus the cursor path. A short green flash before the first page ties the log to the video; the flash is cut off.
+
+**What you do: desktop programs, and logging in.**
+
+- *Desktop.* You demonstrate a program; Claude records the screen with ffmpeg (macOS avfoundation, Windows ddagrab or gdigrab, Linux x11grab), without the system cursor, for a set number of seconds or until you press Enter, optionally one region or one display. In parallel a small Python logger reads the mouse position and the left button about 30 times a second. It uses the standard library only and needs no Accessibility permission (macOS CoreGraphics, Windows user32, Linux python-xlib or xdotool). Without Python, or on Wayland, there is no cursor log and the video has no cursor and no click zoom.
+- *Logging in.* The runner never fills in credentials. When a walkthrough needs a logged-in session, it opens a visible browser window with a persistent profile in `.browser-profiles/<name>/` in your project and you log in yourself. That folder has its own `.gitignore`; never commit it.
+
+**The render.** The recording sits on a rounded stage on your brand background. The camera eases in to about 1.5x to 1.8x around each click target shortly before the click, holds, and eases out; clicks close together pan at zoom instead. Each format has its own default (1.5x in 16:9, 1.7x in 4:5, 1.8x in 9:16), and you can change it or turn it off per step. The cursor is drawn again from the log, smoothed and eased, with a click ripple in the accent colour. Step labels are numbered brand chips inside the safe zone. In 4:5 and 9:16 the stage is square and its window follows the zoom target or the cursor, so the action stays in view. Optional title and closing cards use the explainer's scenes. 30 or 60 fps. Commands: `node src/engine/cli/screen.mjs doctor | web | desktop | stills | render`.
+
+**Safety rules of the web runner.**
+
+- It refuses steps that pay or buy: payment, purchase, checkout and order buttons, and addresses of payment pages. No setting changes that.
+- It never types passwords, one-time codes, card numbers or other secrets, and never submits a login form. Text that looks like a card number, IBAN, API key or token is refused.
+- It stops before a final action (send, publish, post, delete, share, submit, subscribe, register, and the Dutch forms, or any form submit that is not a search) unless the steps file marks that step `"confirmedByUser": true`. Claude only adds that after you said yes.
+- The rules run on the steps file before the browser opens and again on the real element right before every click or Enter. A stop saves nothing.
+
+**Privacy.** A `blur` list in steps.json takes CSS selectors, which are blurred in the page itself while recording, so that data never reaches the video file, and rectangles. `demo.json` adds rectangles in recording pixels, optionally for a time range. Recordings and logs stay in your project; check the stills for personal data before you render or share.
+
+**What it installs or needs.**
+
+| For | What | Where |
+|---|---|---|
+| Web demos | `playwright` 1.63.0 (npm, pinned in `package.json`) and its Chromium build, about 150 to 250 MB, with `npx playwright install chromium` after you agree | Playwright's cache: `~/Library/Caches/ms-playwright`, `%LOCALAPPDATA%\ms-playwright` or `~/.cache/ms-playwright` |
+| Desktop demos | ffmpeg and ffprobe on your PATH; the skill never installs them (`brew install ffmpeg`, `winget install --id Gyan.FFmpeg -e`, `sudo apt install ffmpeg`) | system |
+| Cursor log | Python 3; on Linux python-xlib or xdotool | system |
+
+**Permissions per system.**
+
+| System | Needed | What happens without it |
+|---|---|---|
+| macOS | Screen Recording for the app that runs Claude Code: System Settings > Privacy & Security > Screen & System Audio Recording, then quit and reopen that app. No Accessibility permission. | `doctor` and `desktop` say which permission is missing and where to grant it. The skill never changes it. A locked screen is reported too. |
+| Windows | None for ddagrab or gdigrab. | |
+| Linux | An X11 session. | Wayland is refused with the reason. |
+
+Measured on a Mac (macOS 27.0.1, Apple silicon): the cursor logger read position and left button from a process without Accessibility and without Screen Recording permission.
+
 ## Where data goes
 
 This plugin is an exception to the toolkit's local-first rule in a few named places. Your posts, storyboards, recordings and renders stay on your machine.
@@ -97,6 +137,8 @@ This plugin is an exception to the toolkit's local-first rule in a few named pla
 - A Google Font in `brand.json` is loaded from Google Fonts while rendering. A local font file is not.
 - The website check fetches the page and its stylesheets from the address you give, and a logo only after you agree.
 - Transcription runs locally; the Whisper package downloads its model once from Hugging Face. No audio is uploaded.
+- Web demos: `npx playwright install chromium` downloads Chromium from Playwright's servers once. A walkthrough visits the website in its steps file like any browser does, so that site sees the visit and what the steps type. A login session stays in `.browser-profiles/` in your project.
+- Desktop demos record your screen locally; nothing is uploaded.
 
 ## Updating
 
@@ -108,6 +150,7 @@ This plugin is an exception to the toolkit's local-first rule in a few named pla
 - It does not edit the content of your logo or generate images.
 - It does not post to LinkedIn; the hand-off only prepares the files.
 - Recordings: cutting, joining and captions only, and not yet run end-to-end on real recordings. No face tracking.
+- Screen demos: no sound, no payments or purchases, no typing of credentials, no Wayland. Not tested on Windows and Linux.
 - It is not a replacement for Remotion's own agent skill. For Remotion work outside these scenes, install that one: `npx skills add remotion-dev/skills`.
 
 ## Tests
@@ -117,6 +160,6 @@ cd explainer-video
 node --test tests/*.test.mjs
 ```
 
-`cut`, `formats`, `literals`, `cli` and `package` run in seconds without network. `project.test.mjs` scaffolds a fresh project with `npm install`, typechecks it, renders a still of every scene type in both formats with two test brands, tries a local font file and a custom scene, and renders a full 4:5 video. It needs the network on its first run and takes a few minutes. Set `EXPLAINER_VIDEO_SKIP_SLOW=1` to skip it, or `EXPLAINER_VIDEO_KEEP=<folder>` to keep the stills and the video.
+`cut`, `formats`, `literals`, `cli`, `package` and `screen-model` run in seconds without network. `project.test.mjs` scaffolds a fresh project with `npm install`, typechecks it, renders a still of every scene type in both formats with two test brands, tries a local font file and a custom scene, and renders a full 4:5 video. It needs the network on its first run and takes a few minutes. `screen.test.mjs` scaffolds its own project, checks the steps, events and demo schemas, plays a real walkthrough in Chromium against a local page it serves itself, checks that a final action is stopped, and renders stills and a short 4:5 ScreenDemo that ffprobe checks; it also needs ffmpeg on PATH. Set `EXPLAINER_VIDEO_SKIP_SLOW=1` to skip it, or `EXPLAINER_VIDEO_KEEP=<folder>` to keep the stills and the video.
 
 The literals test enforces that no component or scene holds a hex colour, a colour function, a CSS colour name, a font name or a logo path: they all come from `brand.json`.

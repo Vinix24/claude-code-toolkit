@@ -60,8 +60,35 @@ Building blocks for your own scenes: `Content`, `SceneFrame`, `Logo`, `Backdrop`
   (`"face"`) or in the card variant's text colour (`"card"`).
 - `RecordingCompositions` registers `recording-4x5` and `recording-9x16`.
 
+## Screen demos
+
+A recording (`recording.mp4`) plus `events.json`, and optionally `demo.json`, in a folder under
+`walkthroughs/`. Built for macOS, Windows and Linux; tested on macOS only.
+
+- `SCREEN_FORMATS` (16x9 1920x1080, 4x5, 9x16), `SCREEN_SAFE_ZONES`, `LANDSCAPE_SAFE_ZONE`
+  (16:9: x 96 to 1824, y 54 to 1016, centre 960; an assumption, like the 4:5 bottom),
+  `screenFormatOf`, `safeZoneOf`. `computeLayout` uses the 16:9 zone too.
+- `SCREEN_LAYOUTS[format]`: the stage rectangle, its corner radius, where the step label sits and
+  the default zoom (1.5 in 16:9, 1.7 in 4:5, 1.8 in 9:16). `fitStage(area, source, fit)`,
+  `cropWindow({source, stage, scale, focus})` (the visible window and the transform), `fitScale`.
+- `zoomKeyframes(targets, view, options)` and `zoomAt(keyframes, t)` with `ZOOM_DEFAULTS`
+  (lead 0.3, easeIn 0.7, hold 0.9, easeOut 0.8, pan 0.9 seconds); `targetPlan` frames one target.
+- `buildCursorTrack(samples, clicks)`, `cursorAt(track, t)`, `ripplesAt`, `pressAt`,
+  `simplifyPath`, `roundCorners`.
+- `stepsSchema` (steps.json), `eventsSchema`, `demoSchema`, `screenDemoSchema`, and
+  `parseSteps`, `parseEvents`, `parseDemo`, `parseScreenDemo`.
+- `classifyAction`, `paymentWord`, `finalWord`, `secretFieldWord`, `secretTextReason`: the
+  safety rules of the web runner.
+- `buildScreenDemo({events, demo, src})`, `screenTimeline`, `frameOfRecording`.
+- Components: `ScreenDemo` (cards, stage, labels), `ScreenStage`, `CursorLayer`, `BlurLayer`,
+  `StepLabel`. `ScreenCompositions` registers `screen-16x9`, `screen-4x5` and `screen-9x16`;
+  `screen/entry.tsx` registers only those, so `screen.mjs` renders them in every project.
+
 ## Command line
 
-`node src/engine/cli/video.mjs check | stills | render | studio | browser` and
-`node src/engine/cli/recordings.mjs doctor | prepare | transcribe | edit | stills | render`.
+`node src/engine/cli/video.mjs check | stills | render | studio | browser`,
+`node src/engine/cli/recordings.mjs doctor | prepare | transcribe | edit | stills | render` and
+`node src/engine/cli/screen.mjs doctor | web | desktop | stills | render`. `cli/lib/web-runner.mjs`
+plays steps.json with Playwright, `cli/lib/desktop.mjs` records the screen with ffmpeg and
+`cli/cursor_logger.py` logs the cursor without extra permissions.
 The `npm run` scripts in `package.json` call these.

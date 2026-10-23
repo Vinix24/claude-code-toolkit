@@ -293,7 +293,9 @@ const update = ({ positionals, options }) => {
       console.log("Local edits inside src/engine/ that an update overwrites:");
       for (const f of plan.localEdits) console.log(`  edited   src/engine/${f}`);
     }
-    console.log("Untouched: brand.json, stories/, recordings/, public/, src/Root.tsx, src/index.ts, src/scenes/custom/, src/examples/ and every other file outside src/engine/.");
+    console.log(
+      "Untouched: brand.json, stories/, recordings/, walkthroughs/, .browser-profiles/, public/, src/Root.tsx, src/index.ts, src/scenes/custom/, src/examples/ and every other file outside src/engine/.",
+    );
   }
   if (options.diff) {
     for (const f of plan.changed) {
