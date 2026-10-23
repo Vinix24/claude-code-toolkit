@@ -174,6 +174,12 @@ test("caption pages default to 3 words in 9:16 and 5 words in 4:5", { skip }, ()
     { maxWordsPerPage: 5 },
   );
   assert.equal(split.length, 2, "a page ends after a full stop");
+  const four = "Three things to check".split(" ").map((w, i) => ({ text: i === 0 ? w : ` ${w}`, startMs: i * 200, endMs: i * 200 + 150, timestampMs: null, confidence: null }));
+  assert.deepEqual(
+    paginateCaptions(four, { maxWordsPerPage: 3 }).map((p) => p.text),
+    ["Three things", "to check"],
+    "four words with a maximum of three are split two and two",
+  );
 });
 
 // ---------------------------------------------------------------- refusals through the CLI
@@ -279,6 +285,40 @@ test("a scene on the light variant and a custom scene render; an unknown custom 
   const lightOnly = video(["check", story, "--brand", brandFile("light")]);
   assert.equal(lightOnly.status, 1);
   assert.match(lightOnly.stderr, /needs variants\.light/);
+});
+
+test("a local font file in public/ is loaded, and a missing one is refused", { skip, timeout: 5 * 60 * 1000 }, () => {
+  const fetcher = path.join(project, "out", "fetch-font.mjs");
+  const target = path.join(project, "public", "fonts", "test-local.woff2");
+  fs.mkdirSync(path.dirname(fetcher), { recursive: true });
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  fs.writeFileSync(
+    fetcher,
+    `import fs from "node:fs";
+import { getInfo } from "@remotion/google-fonts/Inter";
+const response = await fetch(getInfo().fonts.normal["700"].latin);
+fs.writeFileSync(${JSON.stringify(target)}, Buffer.from(await response.arrayBuffer()));`,
+  );
+  const fetched = runNode(project, [fetcher]);
+  assert.equal(fetched.status, 0, fetched.stderr);
+  assert.ok(fs.statSync(target).size > 10_000, "a font file was fetched for the test");
+
+  const local = {
+    ...readJson(brandFile("dark")),
+    font: { source: "local", family: "Test Local", files: [{ path: "fonts/test-local.woff2", weight: "100 900" }] },
+  };
+  const brand = path.join(root, "brand-local-font.json");
+  writeJson(brand, local);
+  const out = path.join(root, "stills", "local-font");
+  const result = video(["stills", storyFile("scenes-a"), "--brand", brand, "--format", "4x5", "--out", out]);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(fs.readdirSync(out).length, 5);
+  keepCopy(out, "stills/local-font");
+
+  writeJson(brand, { ...local, font: { ...local.font, files: [{ path: "fonts/missing.woff2" }] } });
+  const refused = video(["check", "--brand", brand]);
+  assert.equal(refused.status, 1);
+  assert.match(refused.stderr, /public\/fonts\/missing\.woff2 does not exist/);
 });
 
 test("the example composition renders a scene on its own with captions", { skip, timeout: 5 * 60 * 1000 }, () => {

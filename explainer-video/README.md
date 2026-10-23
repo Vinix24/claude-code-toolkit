@@ -117,6 +117,6 @@ cd explainer-video
 node --test tests/*.test.mjs
 ```
 
-`cut`, `literals`, `cli` and `package` run in seconds without network. `project.test.mjs` scaffolds a fresh project with `npm install`, typechecks it, renders a still of every scene type in both formats with two test brands, and renders a full 4:5 video. It needs the network on its first run and takes a few minutes. Set `EXPLAINER_VIDEO_SKIP_SLOW=1` to skip it, or `EXPLAINER_VIDEO_KEEP=<folder>` to keep the stills and the video.
+`cut`, `formats`, `literals`, `cli` and `package` run in seconds without network. `project.test.mjs` scaffolds a fresh project with `npm install`, typechecks it, renders a still of every scene type in both formats with two test brands, tries a local font file and a custom scene, and renders a full 4:5 video. It needs the network on its first run and takes a few minutes. Set `EXPLAINER_VIDEO_SKIP_SLOW=1` to skip it, or `EXPLAINER_VIDEO_KEEP=<folder>` to keep the stills and the video.
 
 The literals test enforces that no component or scene holds a hex colour, a colour function, a CSS colour name, a font name or a logo path: they all come from `brand.json`.
