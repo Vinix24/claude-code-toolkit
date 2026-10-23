@@ -27,6 +27,11 @@ test("the scanner sees every component, scene and custom scene", () => {
     "SafeZoneGuide.tsx",
     "SceneOverVideo.tsx",
     "RingScene.tsx",
+    "ScreenDemo.tsx",
+    "ScreenStage.tsx",
+    "CursorLayer.tsx",
+    "BlurLayer.tsx",
+    "StepLabel.tsx",
   ]) {
     assert.ok(names.includes(expected), `${expected} is scanned`);
   }
