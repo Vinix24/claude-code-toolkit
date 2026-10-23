@@ -105,6 +105,9 @@ export const locate = (page, target) => {
   return target.nth === undefined ? locator.first() : locator.nth(target.nth);
 };
 
+/** Whether two addresses show the same page; a change of #fragment only is the same page. */
+const samePage = (a, b) => a.split("#")[0] === b.split("#")[0];
+
 const describeTarget = (target) =>
   "role" in target ? `${target.role}${target.name ? ` "${target.name}"` : ""}` : "text" in target ? `text "${target.text}"` : `selector ${target.selector}`;
 
@@ -168,6 +171,20 @@ const enterFacts = () => {
     formText: submitter ? text(submitter.innerText || submitter.value) : "",
     formAction: form ? text(form.getAttribute("action")) : "",
   };
+};
+
+/** The visible part of the page's article or main content, or null. Runs in the page. */
+const contentBox = () => {
+  const el = document.querySelector("article") ?? document.querySelector("main, [role=main]");
+  if (!el) {
+    return null;
+  }
+  const r = el.getBoundingClientRect();
+  const left = Math.max(0, r.left);
+  const right = Math.min(window.innerWidth, r.right);
+  const top = Math.max(0, r.top);
+  const bottom = Math.min(window.innerHeight, r.bottom);
+  return right - left > 120 && bottom - top > 120 ? { x: left, y: top, width: right - left, height: bottom - top } : null;
 };
 
 /** What a field is, for the rule that secrets are never typed. Runs in the page. */
@@ -519,6 +536,7 @@ const record = async ({ chromium, dir, name, walk, headed, profileDir }) => {
           if (verdict.kind === "payment" || verdict.kind === "credentials" || (verdict.kind === "final" && !step.confirmedByUser)) {
             throw stopBefore(index, verdict);
           }
+          const before = page.url();
           entry.t = Date.now();
           clicks.push({ wall: entry.t, x: point.x, y: point.y });
           await page.mouse.down();
@@ -528,6 +546,9 @@ const record = async ({ chromium, dir, name, walk, headed, profileDir }) => {
           entry.point = point;
           await sleep(250);
           await settleLoad();
+          if (samePage(before, page.url()) === false) {
+            entry.navigated = true;
+          }
           break;
         }
         case "type": {
@@ -571,10 +592,23 @@ const record = async ({ chromium, dir, name, walk, headed, profileDir }) => {
           break;
         }
         case "scroll": {
-          entry.t = Date.now();
           if (step.by !== undefined) {
+            // A person puts the mouse over the content before scrolling; so does the runner.
+            // The visible part of the page's article or main element is the scroll step's box,
+            // so in 4:5 and 9:16 the camera frames the content that scrolls.
+            const content = await page.evaluate(contentBox);
+            const area = content ?? { x: 0, y: 0, width: viewport.width, height: viewport.height };
+            const middle = { x: area.x + area.width / 2 + (rand() - 0.5) * 100, y: area.y + area.height / 2 + (rand() - 0.5) * 80 };
+            if (Math.hypot(mouse.x - middle.x, mouse.y - middle.y) > 200) {
+              await moveTo(middle.x, middle.y);
+              await sleep(150);
+            }
+            entry.t = Date.now();
+            entry.point = { ...mouse };
+            entry.box = content;
             await wheel(step.by);
           } else {
+            entry.t = Date.now();
             entry.box = await boxInView(locate(page, step.to), step, index);
           }
           break;
@@ -592,11 +626,15 @@ const record = async ({ chromium, dir, name, walk, headed, profileDir }) => {
               throw stopBefore(index, verdict);
             }
           }
+          const before = page.url();
           entry.t = Date.now();
           await page.keyboard.press(step.key === "Space" ? " " : step.key);
           entry.point = { ...mouse };
           await sleep(250);
           await settleLoad();
+          if (samePage(before, page.url()) === false) {
+            entry.navigated = true;
+          }
           break;
         }
       }
@@ -685,6 +723,7 @@ const finishRecording = async ({ dir, raw, walk, flashWall, startWall, endWall, 
       box: box(s.box),
       point: s.point ? { x: round(s.point.x), y: round(s.point.y) } : null,
       ...(s.zoom !== undefined ? { zoom: s.zoom } : {}),
+      ...(s.navigated ? { navigated: true } : {}),
     })),
     blur: walk.blur.filter((b) => !("selector" in b)),
     capture: { runner: `playwright ${PLAYWRIGHT_VERSION}`, viewport: walk.viewport, flashSeconds: flash, sourceFps: info.fps },
