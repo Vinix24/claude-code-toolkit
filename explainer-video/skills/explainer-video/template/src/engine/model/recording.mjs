@@ -20,7 +20,7 @@ const text = (what, max) =>
 
 const fps = z.literal(SUPPORTED_FPS, { error: `fps is ${SUPPORTED_FPS.join(" or ")}` }).default(DEFAULT_FPS);
 
-const titleCard = z
+export const titleCard = z
   .object({
     kicker: text("title.kicker", 40).optional(),
     title: text("title.title", 70),
@@ -28,7 +28,7 @@ const titleCard = z
   })
   .strict();
 
-const closingCard = z
+export const closingCard = z
   .object({
     text: text("closing.text", 80),
     url: text("closing.url", 60).refine(looksLikeUrl, { error: "closing.url must be a web address such as example.com" }),

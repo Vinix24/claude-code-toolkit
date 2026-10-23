@@ -3,7 +3,9 @@
 
 import { brandSchema } from "./brand.mjs";
 import { editSchema, jobSchema } from "./recording.mjs";
+import { demoSchema, eventsSchema, screenDemoSchema } from "./screen.mjs";
 import { storyboardSchema } from "./storyboard.mjs";
+import { stepsSchema } from "./walkthrough.mjs";
 
 /**
  * @param {readonly PropertyKey[]} path
@@ -93,6 +95,39 @@ export const parseJob = (raw, file = "job.json") =>
  */
 export const parseEdit = (raw, file = "edit.json") =>
   parseWith(editSchema, raw, file, "Refused: there is no edit. Run `recordings edit` first.", "Refused: the edit is invalid.");
+
+/**
+ * @param {unknown} raw
+ * @param {string} [file]
+ * @returns {import("./walkthrough.mjs").Walkthrough}
+ */
+export const parseSteps = (raw, file = "steps.json") =>
+  parseWith(stepsSchema, raw, file, "Refused: there is no steps file.", "Refused: the steps file is invalid or unsafe.");
+
+/**
+ * @param {unknown} raw
+ * @param {string} [file]
+ * @returns {import("./screen.mjs").ScreenEvents}
+ */
+export const parseEvents = (raw, file = "events.json") =>
+  parseWith(eventsSchema, raw, file, "Refused: there is no recording yet. Record one with `screen web` or `screen desktop`.", "Refused: events.json is invalid.");
+
+/**
+ * demo.json is optional: without it every default applies.
+ * @param {unknown} raw
+ * @param {string} [file]
+ * @returns {import("./screen.mjs").DemoSettings}
+ */
+export const parseDemo = (raw, file = "demo.json") =>
+  parseWith(demoSchema, raw ?? {}, file, "Refused: there are no demo settings.", "Refused: demo.json is invalid.");
+
+/**
+ * @param {unknown} raw
+ * @param {string} [file]
+ * @returns {import("./screen.mjs").ScreenDemoData}
+ */
+export const parseScreenDemo = (raw, file = "screen demo") =>
+  parseWith(screenDemoSchema, raw, file, "Refused: the screen demo has no data. Render it with src/engine/cli/screen.mjs.", "Refused: the screen demo data is invalid.");
 
 /**
  * A storyboard that asks for the light variant needs a brand that has one.
