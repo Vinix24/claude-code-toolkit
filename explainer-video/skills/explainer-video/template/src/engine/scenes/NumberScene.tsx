@@ -31,6 +31,7 @@ const NumberBody: React.FC<NumberSceneProps> = ({ title, value, decimals = 0, pr
     [99, 104],
   ]);
   const labelIn = useEnter(COUNT_START + COUNT_SECONDS * 0.6, 0.5);
+  const affix: React.CSSProperties = { color: palette.text, letterSpacing: "-0.01em", whiteSpace: "pre" };
 
   return (
     <Content gap={52}>
@@ -75,9 +76,9 @@ const NumberBody: React.FC<NumberSceneProps> = ({ title, value, decimals = 0, pr
             fontVariantNumeric: "tabular-nums",
           }}
         >
-          {prefix ? <span style={{ fontSize: numberSize * 0.6, color: palette.text }}>{prefix}</span> : null}
+          {prefix ? <span style={{ ...affix, fontSize: numberSize * 0.6, marginRight: /\s$/.test(prefix) ? 0 : "0.12em" }}>{prefix}</span> : null}
           {shown}
-          {suffix ? <span style={{ fontSize: numberSize * 0.55, color: palette.text, marginLeft: 8 }}>{suffix}</span> : null}
+          {suffix ? <span style={{ ...affix, fontSize: numberSize * 0.5, marginLeft: /^\s/.test(suffix) ? 0 : "0.22em" }}>{suffix}</span> : null}
         </div>
         {label ? (
           <div
