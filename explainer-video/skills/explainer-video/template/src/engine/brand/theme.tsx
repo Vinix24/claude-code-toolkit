@@ -5,7 +5,7 @@ import React, { createContext, useContext, useMemo } from "react";
 import { AbsoluteFill, staticFile, useVideoConfig } from "remotion";
 import type { Brand } from "../model/brand.mjs";
 import { faceShadow, resolvePalettes, type Palette, type VariantName } from "../model/palette.mjs";
-import { SAFE_ZONES, formatOf, type FormatName } from "../model/formats.mjs";
+import { formatOf, safeZoneOf, type FormatName } from "../model/formats.mjs";
 import { useBrandFont } from "./fonts";
 
 export type Theme = {
@@ -96,7 +96,7 @@ export type Rect = { left: number; top: number; right: number; bottom: number };
 export type Layout = {
   width: number;
   height: number;
-  /** The format, or null for a size without a safe zone (then a 6% margin is used). */
+  /** The explainer format, or null for any other size (16:9 still has a safe zone; other sizes get a 6% margin). */
   format: FormatName | null;
   /** The usable rectangle of the format. */
   safe: Rect;
@@ -116,7 +116,7 @@ const GAP = 28;
 /** Layout from the format's safe zone and the caption band option. */
 export const computeLayout = (width: number, height: number, captionBandOption: boolean | undefined): Layout => {
   const format = formatOf(width, height);
-  const zone = format ? SAFE_ZONES[format] : null;
+  const zone = safeZoneOf(width, height);
   const margin = Math.round(Math.min(width, height) * 0.06);
   const safe: Rect = zone ? { ...zone.safe } : { left: margin, top: margin, right: width - margin, bottom: height - margin };
   const centerX = zone ? zone.centerX : width / 2;
