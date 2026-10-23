@@ -45,8 +45,31 @@ export const wordsToCaptions = (words, cut, offsetMs = 0) => {
 };
 
 /**
+ * Splits a phrase into the fewest pages that respect the maximum, as even as possible:
+ * four words with a maximum of three become two and two, not three and one.
+ * @template T
+ * @param {T[]} items
+ * @param {number} max
+ * @returns {T[][]}
+ */
+const balancedSplit = (items, max) => {
+  const count = Math.ceil(items.length / max);
+  const size = Math.floor(items.length / count);
+  const larger = items.length % count;
+  /** @type {T[][]} */
+  const out = [];
+  let at = 0;
+  for (let i = 0; i < count; i++) {
+    const n = size + (i < larger ? 1 : 0);
+    out.push(items.slice(at, at + n));
+    at += n;
+  }
+  return out;
+};
+
+/**
  * Pages of at most `maxWordsPerPage` words. createTikTokStyleCaptions combines first; a
- * page is then split on the maximum and after punctuation.
+ * page is then split after punctuation, and each part into even pages within the maximum.
  * @param {readonly Caption[]} captions
  * @param {{maxWordsPerPage: number, combineWithinMs?: number}} options
  * @returns {TikTokPage[]}
@@ -64,18 +87,19 @@ export const paginateCaptions = (captions, { maxWordsPerPage, combineWithinMs = 
   for (const page of pages) {
     const pageEnd = page.startMs + page.durationMs;
     /** @type {TikTokPage["tokens"][]} */
-    const chunks = [];
+    const phrases = [];
     let current = /** @type {TikTokPage["tokens"]} */ ([]);
     for (const token of page.tokens) {
       current.push(token);
-      if (current.length >= maxWordsPerPage || BREAK_AFTER.test(token.text.trim())) {
-        chunks.push(current);
+      if (BREAK_AFTER.test(token.text.trim())) {
+        phrases.push(current);
         current = [];
       }
     }
     if (current.length > 0) {
-      chunks.push(current);
+      phrases.push(current);
     }
+    const chunks = phrases.flatMap((phrase) => balancedSplit(phrase, maxWordsPerPage));
     chunks.forEach((tokens, i) => {
       const startMs = tokens[0].fromMs;
       const endMs = i < chunks.length - 1 ? chunks[i + 1][0].fromMs : pageEnd;
