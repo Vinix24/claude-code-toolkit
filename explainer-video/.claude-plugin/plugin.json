@@ -1,7 +1,7 @@
 {
   "name": "explainer-video",
-  "version": "1.0.0",
-  "description": "Turns a post or idea into a short branded explainer video (30 to 60 seconds) with Remotion, in 4:5 for LinkedIn and 9:16 for Reels and Shorts. Asks for your logo, colours and website, and installs Remotion into a project of your own.",
+  "version": "1.1.0",
+  "description": "Turns a post or idea into a short branded explainer video (30 to 60 seconds) with Remotion, in 4:5 for LinkedIn and 9:16 for Reels and Shorts, and makes branded how-it-works demos from screen recordings of websites and desktop programs, in 16:9, 4:5 and 9:16. Asks for your logo, colours and website, and installs Remotion into a project of your own.",
   "author": {
     "name": "Vinix24"
   }

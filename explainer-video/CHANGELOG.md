@@ -1,5 +1,36 @@
 # Changelog
 
+## 1.1.0 (2026-10-23)
+
+Screen recordings: branded how-it-works demos of websites and desktop programs.
+
+- Web walkthroughs: Claude writes `walkthroughs/<name>/steps.json` (goto, click, type, hover,
+  scroll, wait and press, targets by role, text or selector, a label per step) and a runner
+  plays it in Chromium with Playwright 1.63.0 at a human pace, records it with recordVideo and
+  writes `events.json` with each step's time, target box and click point and the cursor path.
+  A sync flash before the first page ties the log to the video.
+- Safety: payments and purchases are refused, secrets and login forms are never typed or
+  submitted, and the runner stops before a final action (send, publish, delete and the like)
+  unless the step has `confirmedByUser: true`. The rules run on the steps file and again on
+  the real element before every click or Enter.
+- Logins: the user logs in themselves in a visible window with a persistent profile in
+  `.browser-profiles/` inside the project, which has its own `.gitignore`.
+- Desktop recordings: ffmpeg from PATH (avfoundation, ddagrab or gdigrab, x11grab) without the
+  system cursor, for a set time or until Enter, a region or a display, and a Python cursor
+  logger that needs no Accessibility permission. `doctor` tries a 1-second capture, reports a
+  missing macOS Screen Recording permission with where to grant it, and reports a locked screen.
+- ScreenDemo composition in 16:9 (new, with its own safe zone), 4:5 and 9:16, 30 or 60 fps:
+  eased zoom on click targets that chains close clicks into pans, the demo's own smoothed
+  cursor with a click ripple in the accent colour, numbered step labels inside the safe zone,
+  a window that follows the action in 4:5 and 9:16, blur over selectors (in the page while
+  recording) and rectangles (in the render), and the brand title and closing cards.
+- `node src/engine/cli/screen.mjs doctor | web | desktop | stills | render`; stills come with a
+  contact sheet per format. `demo.json` sets cards, labels for desktop clicks, zoom, cursor,
+  blur and trim.
+- `playwright` 1.63.0 is added to the project's dependencies; `explainer-video update` adds it
+  to existing projects.
+- Built for macOS, Windows and Linux; tested on macOS only.
+
 ## 1.0.0 (2026-10-22)
 
 First public version.
