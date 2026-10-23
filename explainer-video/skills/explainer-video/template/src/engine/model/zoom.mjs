@@ -52,6 +52,7 @@ export const ZOOM_DEFAULTS = Object.freeze({
  * @property {{x: number, y: number} | null} [point]  where the click landed
  * @property {boolean} [zoom]  false: only steer the camera, do not zoom; default true
  * @property {number} [scale]  zoom wanted for this target; default the format's scale
+ * @property {number} [hold]   seconds the zoom stays after the action; default the option
  */
 
 /**
@@ -63,10 +64,45 @@ export const ZOOM_DEFAULTS = Object.freeze({
  */
 
 /**
+ * The part of the recording in view at a scale, in recording pixels.
+ * @param {{source: {width: number, height: number}, stage: {width: number, height: number}}} view
+ * @param {number} scale
+ */
+const windowAt = (view, scale) => {
+  const base = Math.max(view.stage.width / view.source.width, view.stage.height / view.source.height);
+  return { width: view.stage.width / (base * scale), height: view.stage.height / (base * scale) };
+};
+
+/**
+ * Where to look to show a target box: its centre when it fits in the window, else its start
+ * (left, top: where text begins), but never so far that the click point leaves the window.
+ * @param {ZoomTarget} target
+ * @param {{source: {width: number, height: number}, stage: {width: number, height: number}}} view
+ * @param {number} scale
+ */
+const frameBox = (target, view, scale) => {
+  const box = target.box;
+  if (!box) {
+    return { x: target.x, y: target.y };
+  }
+  const win = windowAt(view, scale);
+  const axis = (/** @type {number} */ start, /** @type {number} */ size, /** @type {number} */ centre, /** @type {number | undefined} */ point, /** @type {number} */ span) => {
+    const pad = span * 0.03;
+    const at = size <= span - 2 * pad ? centre : start - pad + span / 2;
+    return point === undefined ? at : clamp(at, point - span / 2 + pad, point + span / 2 - pad);
+  };
+  return {
+    x: axis(box.x, box.width, target.x, target.point?.x, win.width),
+    y: axis(box.y, box.height, target.y, target.point?.y, win.height),
+  };
+};
+
+/**
  * How the camera frames one target. The wanted scale is limited so the target box fits in
  * the window. A box too large for that, such as a wide text field, is framed around the
  * click point instead, which is where the action is. Without zoom, or without a point to
- * fall back on, the scale is 1 and the target only steers the camera.
+ * fall back on, the scale is 1 and the target only steers the camera; a box wider than the
+ * window is then shown from its start.
  * @param {ZoomTarget} target
  * @param {{source: {width: number, height: number}, stage: {width: number, height: number}}} view
  * @param {ZoomOptions} options
@@ -75,16 +111,17 @@ export const ZOOM_DEFAULTS = Object.freeze({
 export const targetPlan = (target, view, options) => {
   const wanted = target.zoom === false ? 1 : clamp(target.scale ?? options.scale, 1, options.maxScale);
   if (wanted < options.minScale) {
-    return { scale: 1, x: target.x, y: target.y };
+    return { scale: 1, ...frameBox(target, view, 1) };
   }
   const fits = fitScale(view.source, view.stage, target.box, options.margin);
   if (fits >= options.minScale) {
-    return { scale: Math.min(wanted, fits), x: target.x, y: target.y };
+    const scale = Math.min(wanted, fits);
+    return { scale, ...frameBox(target, view, scale) };
   }
   if (target.point) {
     return { scale: wanted, x: target.point.x, y: target.point.y };
   }
-  return { scale: 1, x: target.x, y: target.y };
+  return { scale: 1, ...frameBox(target, view, 1) };
 };
 
 /**
@@ -104,7 +141,7 @@ export const zoomKeyframes = (targets, view, overrides = {}) => {
       const plan = targetPlan(target, view, o);
       const end = Math.max(target.t, target.until ?? target.t);
       const fullFrom = target.t - o.lead;
-      const fullUntil = end + o.hold;
+      const fullUntil = end + (target.hold ?? o.hold);
       return { target: plan, scale: plan.scale, inStart: fullFrom - o.easeIn, fullFrom, fullUntil, outEnd: fullUntil + o.easeOut, at: target.t };
     });
 

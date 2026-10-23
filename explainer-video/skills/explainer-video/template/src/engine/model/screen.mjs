@@ -51,6 +51,7 @@ export const eventStepSchema = z
     box: box.nullable().optional(),
     point: point.nullable().optional(),
     zoom: zoomChoice.optional(),
+    navigated: z.boolean().optional(),
   })
   .strict()
   .refine((s) => s.start <= s.t + 1e-6 && s.t <= s.end + 1e-6, { error: "a step's times run start <= t <= end" });
@@ -180,6 +181,7 @@ export const screenDemoSchema = z
           point: point.nullable(),
           zoom: z.boolean(),
           scale: z.number().min(1.1).max(2.5).optional(),
+          hold: z.number().min(0).max(5).optional(),
         })
         .strict(),
     ),

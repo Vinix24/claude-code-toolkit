@@ -5,6 +5,9 @@
 /** Actions that get a zoom unless the step says otherwise. Other steps with a target only steer the camera. */
 export const ZOOM_BY_DEFAULT = Object.freeze({ click: true, type: true });
 
+/** Seconds the zoom holds after a click that loaded another page: the old page is gone. */
+export const NAVIGATION_HOLD = 0.2;
+
 /** Seconds a desktop label anchored to a click shows before that click. */
 export const LABEL_LEAD = 0.6;
 
@@ -36,6 +39,7 @@ export const buildScreenDemo = ({ events, demo, src }) => {
       point: step.point ?? null,
       zoom: choice !== false,
       ...(typeof choice === "number" ? { scale: choice } : {}),
+      ...(step.navigated ? { hold: NAVIGATION_HOLD } : {}),
     });
   }
   // A desktop label anchored to a click can switch that click's zoom off or set its factor.

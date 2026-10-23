@@ -107,7 +107,7 @@ export { stepsSchema, stepSchema, targetSchema, blurEntrySchema, TARGET_ROLES, P
 export type { Walkthrough, Step, Target } from "./model/walkthrough.mjs";
 export { eventsSchema, demoSchema, screenDemoSchema, blurRegionSchema } from "./model/screen.mjs";
 export type { ScreenEvents, DemoSettings, DemoSettingsInput, ScreenDemoData } from "./model/screen.mjs";
-export { buildScreenDemo, screenTimeline, frameOfRecording, ZOOM_BY_DEFAULT } from "./model/screen-props.mjs";
+export { buildScreenDemo, screenTimeline, frameOfRecording, ZOOM_BY_DEFAULT, NAVIGATION_HOLD } from "./model/screen-props.mjs";
 export { ZOOM_DEFAULTS, zoomKeyframes, zoomAt, targetPlan } from "./model/zoom.mjs";
 export type { ZoomTarget, ZoomKeyframe, ZoomOptions } from "./model/zoom.mjs";
 export { CURSOR_DEFAULTS, buildCursorTrack, cursorAt, ripplesAt, pressAt, simplifyPath, roundCorners } from "./model/cursor.mjs";

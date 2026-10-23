@@ -16,7 +16,7 @@ const { SCREEN_LAYOUTS, fitStage, cropWindow, fitScale } = await engine("model",
 const { ZOOM_DEFAULTS, zoomKeyframes, zoomAt, targetPlan } = await engine("model", "zoom.mjs");
 const { buildCursorTrack, cursorAt, simplifyPath, ripplesAt, pressAt } = await engine("model", "cursor.mjs");
 const safety = await engine("model", "safety.mjs");
-const { buildScreenDemo, screenTimeline, frameOfRecording, LABEL_LEAD } = await engine("model", "screen-props.mjs");
+const { buildScreenDemo, screenTimeline, frameOfRecording, LABEL_LEAD, NAVIGATION_HOLD } = await engine("model", "screen-props.mjs");
 const { cubicBezier } = await engine("model", "ease.mjs");
 const { readCursorLog, parseRegion } = await engine("cli", "lib", "desktop.mjs");
 
@@ -167,6 +167,15 @@ test("one click: ease in before it, hold after it, ease out", () => {
   assert.ok(quarter - 1 < 1.6 - threeQuarter + 0.25, "eased: slow at the start");
 });
 
+test("a target can hold its zoom shorter, such as a click that loads another page", () => {
+  const keys = zoomKeyframes([{ ...button, hold: 0.2 }], viewOf("16x9"), { scale: 1.6 });
+  close(zoomAt(keys, 5.2).scale, 1.6, "full until the short hold ends");
+  close(zoomAt(keys, 5.2 + ZOOM_DEFAULTS.easeOut).scale, 1, "out right after");
+  const events = { ...webEvents, steps: [{ ...webEvents.steps[0], navigated: true }] };
+  assert.equal(buildScreenDemo({ events, demo: demoDefaults, src: "a.mp4" }).targets[0].hold, NAVIGATION_HOLD);
+  assert.equal(buildScreenDemo({ events: webEvents, demo: demoDefaults, src: "a.mp4" }).targets[0].hold, undefined);
+});
+
 test("typing holds the zoom until the typing ends", () => {
   const keys = zoomKeyframes([{ ...button, until: 9 }], viewOf("16x9"), { scale: 1.5 });
   close(zoomAt(keys, 9 + ZOOM_DEFAULTS.hold).scale, 1.5, "still full after the last key");
@@ -210,6 +219,21 @@ test("a factor per target is used, limited by the box and the maximum", () => {
   const field = { t: 1, x: 1418, y: 309, box: { x: 1012, y: 285, width: 812, height: 49 }, point: { x: 1140, y: 310 } };
   assert.deepEqual(targetPlan(field, viewOf("4x5"), { ...o, scale: 1.7 }), { scale: 1.7, x: 1140, y: 310 }, "a wide field is framed around the click");
   assert.deepEqual(targetPlan(field, viewOf("16x9"), { ...o, scale: 1.5 }), { scale: 1.5, x: 1418, y: 309 }, "and framed whole where it fits");
+});
+
+test("a wide box without zoom is shown from its start, keeping the click point in view", () => {
+  const o = { ...ZOOM_DEFAULTS };
+  const article = { t: 1, x: 918, y: 578, box: { x: 358, y: 76, width: 1120, height: 1004 }, point: { x: 918, y: 563 }, zoom: false };
+  const plan = targetPlan(article, viewOf("4x5"), o);
+  assert.equal(plan.scale, 1);
+  const crop = cropWindow({ source: SOURCE, stage: stageOf("4x5"), scale: 1, focus: plan });
+  assert.ok(crop.x < 358 && crop.x > 300, `the window starts just left of the article (${crop.x.toFixed(1)})`);
+  assert.ok(918 < crop.x + crop.width, "the mouse stays in view");
+  const farRight = { ...article, point: { x: 1460, y: 563 } };
+  const shifted = cropWindow({ source: SOURCE, stage: stageOf("4x5"), scale: 1, focus: targetPlan(farRight, viewOf("4x5"), o) });
+  assert.ok(1460 < shifted.x + shifted.width, "a click near the far end pulls the window along");
+  const narrow = { ...button, zoom: false };
+  assert.deepEqual(targetPlan(narrow, viewOf("4x5"), o), { scale: 1, x: 600, y: 300 }, "a box that fits stays centred");
 });
 
 test("cubicBezier matches the curve's end points and is monotonic", () => {
