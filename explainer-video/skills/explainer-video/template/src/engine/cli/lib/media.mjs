@@ -90,6 +90,7 @@ export const probe = (file) => {
     height: video.height,
     fps: parseRate(video.avg_frame_rate) ?? parseRate(video.r_frame_rate),
     duration: Number(data.format?.duration ?? video.duration ?? 0),
+    startTime: Number(video.start_time ?? data.format?.start_time ?? 0),
     transfer,
     primaries: video.color_primaries ?? null,
     hdr: transfer !== null && HDR_TRANSFERS.has(transfer),

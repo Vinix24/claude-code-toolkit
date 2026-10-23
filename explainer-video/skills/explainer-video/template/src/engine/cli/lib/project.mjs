@@ -170,12 +170,15 @@ export const reportFailure = (err) => {
   }
 };
 
-/** Bundles src/ once; the result serves every still and video of this run. */
-export const bundleProject = async ({ publicDir = path.join(ROOT, "public"), quiet = false } = {}) => {
+/**
+ * Bundles src/ once; the result serves every still and video of this run. The entry point
+ * is src/index.ts (your Root), or another one such as the screen demo entry of the engine.
+ */
+export const bundleProject = async ({ publicDir = path.join(ROOT, "public"), quiet = false, entryPoint = path.join(ROOT, "src", "index.ts") } = {}) => {
   const { bundle } = await import("@remotion/bundler");
   let last = -1;
   return bundle({
-    entryPoint: path.join(ROOT, "src", "index.ts"),
+    entryPoint,
     publicDir,
     onProgress: (progress) => {
       const step = Math.floor(progress / 25);
