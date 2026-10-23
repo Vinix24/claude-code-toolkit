@@ -29,7 +29,18 @@ export { storyboardSchema, sceneSchema, SCENE_TYPES } from "./model/storyboard.m
 export type { Storyboard, StoryboardInput, Scene, SceneInput } from "./model/storyboard.mjs";
 export { jobSchema, editSchema } from "./model/recording.mjs";
 export type { Job, Edit } from "./model/recording.mjs";
-export { parseBrand, parseStoryboard, parseJob, parseEdit, assertVariants, RefusedError } from "./model/validate.mjs";
+export {
+  parseBrand,
+  parseStoryboard,
+  parseJob,
+  parseEdit,
+  parseSteps,
+  parseEvents,
+  parseDemo,
+  parseScreenDemo,
+  assertVariants,
+  RefusedError,
+} from "./model/validate.mjs";
 export { buildTimeline, totalFrames, toFrames } from "./model/timeline.mjs";
 export { breakUrl, bareUrl } from "./model/url.mjs";
 
@@ -81,3 +92,37 @@ export { Recording, editSegments, recordingTimeline } from "./recording/Recordin
 export type { RecordingProps } from "./recording/Recording";
 export { RecordingCompositions } from "./recording/Compositions";
 export { calculateRecordingMetadata } from "./recording/metadata";
+
+// Screen demos: web walkthroughs and desktop recordings with zoom, cursor and step labels
+export {
+  SCREEN_FORMATS,
+  SCREEN_FORMAT_NAMES,
+  SCREEN_SAFE_ZONES,
+  LANDSCAPE_SAFE_ZONE,
+  screenFormatOf,
+  safeZoneOf,
+} from "./model/formats.mjs";
+export type { ScreenFormatName } from "./model/formats.mjs";
+export { stepsSchema, stepSchema, targetSchema, blurEntrySchema, TARGET_ROLES, PRESS_KEYS, STEP_ACTIONS } from "./model/walkthrough.mjs";
+export type { Walkthrough, Step, Target } from "./model/walkthrough.mjs";
+export { eventsSchema, demoSchema, screenDemoSchema, blurRegionSchema } from "./model/screen.mjs";
+export type { ScreenEvents, DemoSettings, DemoSettingsInput, ScreenDemoData } from "./model/screen.mjs";
+export { buildScreenDemo, screenTimeline, frameOfRecording, ZOOM_BY_DEFAULT } from "./model/screen-props.mjs";
+export { ZOOM_DEFAULTS, zoomKeyframes, zoomAt, targetPlan } from "./model/zoom.mjs";
+export type { ZoomTarget, ZoomKeyframe, ZoomOptions } from "./model/zoom.mjs";
+export { CURSOR_DEFAULTS, buildCursorTrack, cursorAt, ripplesAt, pressAt, simplifyPath, roundCorners } from "./model/cursor.mjs";
+export type { CursorSample, CursorTrack } from "./model/cursor.mjs";
+export { SCREEN_LAYOUTS, fitStage, cropWindow, fitScale } from "./model/reframe.mjs";
+export type { ScreenLayout, CropWindow, StageRect } from "./model/reframe.mjs";
+export { classifyAction, paymentWord, finalWord, secretFieldWord, secretTextReason } from "./model/safety.mjs";
+export { cubicBezier, cameraEase, cursorEase } from "./model/ease.mjs";
+export { ScreenDemo } from "./screen/ScreenDemo";
+export type { ScreenDemoProps } from "./screen/ScreenDemo";
+export { ScreenStage } from "./screen/ScreenStage";
+export { CursorLayer } from "./screen/CursorLayer";
+export { BlurLayer, activeBlur } from "./screen/BlurLayer";
+export type { BlurRegion } from "./screen/BlurLayer";
+export { StepLabel } from "./screen/StepLabel";
+export type { ScreenLabel } from "./screen/StepLabel";
+export { ScreenCompositions } from "./screen/Compositions";
+export { calculateScreenDemoMetadata } from "./screen/metadata";
