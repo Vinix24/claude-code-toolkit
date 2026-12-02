@@ -1,4 +1,4 @@
-# Hoe laat je Claude bedenken wat je post op Instagram, TikTok en LinkedIn?
+# Hoe laat je Claude elke maand bedenken wat je post op social media?
 
 Een plugin en een plak-prompt die elke maand een postplan maken uit je eigen verhalen en de vragen van je klanten. Je krijgt reelideeën met een shotlist, drie hooks per idee, carrouselteksten, een kalender met één filmdag per week en een terugblik die met code uitrekent wat werkte. Je filmt, kiest en post zelf.
 
