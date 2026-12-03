@@ -50,7 +50,7 @@ test("no hex colours, colour functions, colour names, font names or logo paths i
 
 test("the scanner catches each kind of literal", () => {
   const planted = [
-    ['const a = { color: "#F97316" };', "hex colour"],
+    ['const a = { color: "#FCA311" };', "hex colour"],
     ["const a = { color: '#fff' };", "hex colour"],
     ['const a = { background: "rgba(0,0,0,0.4)" };', "colour function"],
     ["const a = { color: `hsl(20 90% 50%)` };", "colour function"],

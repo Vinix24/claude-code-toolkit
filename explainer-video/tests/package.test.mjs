@@ -84,7 +84,7 @@ test("no personal brand, private path or client material in the public plugin", 
     if (/\.(png|mp4)$/.test(file) || file.endsWith("package.test.mjs")) continue;
     const text = fs.readFileSync(file, "utf8");
     assert.ok(!/vincent/i.test(text), `${path.relative(PLUGIN, file)} mentions a personal name`);
-    assert.ok(!/kabeltjes|van deth|vnx|~\/Business/i.test(text), `${path.relative(PLUGIN, file)} holds private material`);
+    assert.ok(!/kabeltjes|van deth|vnx|~\/Business|0a2463|f97316/i.test(text), `${path.relative(PLUGIN, file)} holds private material`);
   }
 });
 

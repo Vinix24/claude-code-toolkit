@@ -16,9 +16,9 @@ const hexColor = (what) =>
       error: (issue) =>
         issue.input === undefined
           ? `brand.json has no ${what} colour`
-          : `the ${what} colour must be a hex colour such as "#0A2463"`,
+          : `the ${what} colour must be a hex colour such as "#14213D"`,
     })
-    .regex(HEX, { error: `the ${what} colour must be a hex colour such as "#0A2463"` })
+    .regex(HEX, { error: `the ${what} colour must be a hex colour such as "#14213D"` })
     .transform(normalizeHex);
 
 /**

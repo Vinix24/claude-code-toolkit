@@ -4,7 +4,7 @@
 /** @typedef {[number, number, number]} Rgb */
 
 /**
- * "#0A2463" or "#0a2" to [10, 36, 99].
+ * "#14213D" or "#0a2" to [10, 36, 99].
  * @param {string} hex
  * @returns {Rgb}
  */
