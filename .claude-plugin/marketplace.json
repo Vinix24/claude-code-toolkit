@@ -75,6 +75,12 @@
       "source": "./diy/recruitment-met-claude",
       "version": "1.0.0",
       "description": "Recruitmentassistent voor werving, selectie en behoud, met een stoplicht per taak. Is ingesteld om geen kandidaat of medewerker te beoordelen."
+    },
+    {
+      "name": "socialmedia-maand",
+      "source": "./diy/socialmedia-ideeen-met-claude",
+      "version": "1.0.0",
+      "description": "Bedenkt elke maand wat je post op Instagram, TikTok en LinkedIn, uit je eigen verhalen en klantvragen. Zes skills: briefing, verhalenbank, ideeën met shotlist, hooks, een maandplan dat een script controleert en een terugblik die met code rekent. Stopt voor jouw akkoord en post niets."
     }
   ]
 }
