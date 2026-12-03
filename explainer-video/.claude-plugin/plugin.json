@@ -1,0 +1,8 @@
+{
+  "name": "explainer-video",
+  "version": "1.2.0",
+  "description": "Turns a post or idea into a short branded explainer video with Remotion, cuts captioned clips out of podcasts and other videos in 9:16, 4:5 and 16:9, and makes branded how-it-works demos from screen recordings. One brand.json sets your font, colours, logo and how captions look. Installs Remotion into a project of your own.",
+  "author": {
+    "name": "Vinix24"
+  }
+}

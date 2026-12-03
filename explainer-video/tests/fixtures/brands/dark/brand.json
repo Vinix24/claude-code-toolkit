@@ -1,0 +1,17 @@
+{
+  "name": "Dark test brand",
+  "logo": "brands/dark/logo.svg",
+  "colors": {
+    "background": "#14213D",
+    "surface": "#22335A",
+    "accent": "#FCA311",
+    "text": "#FFFFFF",
+    "muted": "#CBD5E1",
+    "onAccent": "#14213D"
+  },
+  "variants": {
+    "light": { "background": "#F5F3EF", "text": "#14213D", "logo": "brands/dark/logo-on-light.svg" }
+  },
+  "font": { "source": "google", "family": "Inter" },
+  "captions": { "faceShadow": "0 3px 12px rgba(8,14,28,0.6)" }
+}

@@ -1,0 +1,41 @@
+{
+  "name": "explainer-video-project",
+  "version": "1.0.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "description": "Branded explainer videos made with Remotion, set up by the explainer-video skill.",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "check": "node src/engine/cli/video.mjs check",
+    "stills": "node src/engine/cli/video.mjs stills",
+    "render": "node src/engine/cli/video.mjs render",
+    "studio": "node src/engine/cli/video.mjs studio",
+    "recordings": "node src/engine/cli/recordings.mjs",
+    "typecheck": "tsc --noEmit",
+    "screen": "node src/engine/cli/screen.mjs",
+    "clips": "node src/engine/cli/clips.mjs"
+  },
+  "dependencies": {
+    "@remotion/bundler": "4.0.448",
+    "@remotion/captions": "4.0.448",
+    "@remotion/cli": "4.0.448",
+    "@remotion/fonts": "4.0.448",
+    "@remotion/google-fonts": "4.0.448",
+    "@remotion/layout-utils": "4.0.448",
+    "@remotion/renderer": "4.0.448",
+    "playwright": "1.63.0",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "remotion": "4.0.448",
+    "zod": "4.3.6"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.7",
+    "typescript": "5.9.3"
+  },
+  "overrides": {
+    "yauzl": "3.4.0"
+  }
+}

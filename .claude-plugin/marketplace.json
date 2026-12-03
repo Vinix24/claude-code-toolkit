@@ -23,6 +23,12 @@
       "description": "One line above the prompt that shows how full the context is, in the bands of the context-rotation guard: green, yellow and red."
     },
     {
+      "name": "explainer-video",
+      "source": "./explainer-video",
+      "version": "1.2.0",
+      "description": "Turns a post or idea into a short branded explainer video with Remotion, cuts captioned clips out of podcasts and other videos in 9:16, 4:5 and 16:9, and makes branded how-it-works demos from screen recordings. One brand.json sets your font, colours, logo and how captions look. Installs Remotion into a project of your own."
+    },
+    {
       "name": "php-lek-check",
       "source": "./php-lek-check",
       "version": "1.0.0",

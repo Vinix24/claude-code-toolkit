@@ -1,0 +1,17 @@
+{
+  "source": "/path/to/episode.mp4",
+  "start": 754.2,
+  "end": 801.6,
+  "cut": [{ "from": 770.4, "to": 771.7 }],
+  "language": "en",
+  "terms": ["Example Studio", "Kubernetes"],
+  "name": "Sam Example",
+  "credit": "From The Example Show, episode 12",
+  "speaker": "left",
+  "words": [
+    { "from": 9, "to": 10, "replace": ["Kubernetes."] },
+    { "from": 68, "replace": [] }
+  ],
+  "focus": [{ "from": 780, "to": 786.5, "x": 0.35, "y": 0.3 }],
+  "closing": { "text": "The full episode is out now.", "url": "example.com/show" }
+}
