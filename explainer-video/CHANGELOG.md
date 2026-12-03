@@ -13,6 +13,9 @@ Clips: a second name line, lines you can scale, and a clip without sound.
   a phone.
 - `Clip` takes `muted`, for a clip that is used as a picture under other audio. A frozen clip
   whose frame changed every frame carried the sound of that stretch.
+- Every command removes its webpack bundle from the system's temporary folder when it ends,
+  also on Ctrl+C. Until now each run left a bundle behind, a copy of `src/` and `public/` of
+  tens of megabytes; a day of rendering filled gigabytes.
 
 ## 1.2.0 (2026-12-03)
 
