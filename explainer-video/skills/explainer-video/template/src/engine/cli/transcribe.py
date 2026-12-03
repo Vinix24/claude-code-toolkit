@@ -10,12 +10,14 @@ Backends, in order of preference:
   - openai-whisper anywhere (pip install openai-whisper)
 
 Usage:
-  python3 transcribe.py INPUT OUTPUT.json [--model turbo] [--language nl] [--backend mlx|faster|openai]
+  python3 transcribe.py INPUT OUTPUT.json [--model turbo] [--language nl] [--prompt "Names, terms"] [--backend mlx|faster|openai]
+
+--prompt gives the model names and terms to spell right, such as product or company names.
 
 Writes {"backend", "model", "language", "words": [{"word", "start", "end"}]}.
 Exit codes: 0 done, 1 failed, 3 no backend installed.
 
-Experimental: not yet run end-to-end on real recordings.
+The recordings workflow is experimental; the clips workflow uses the same script.
 """
 
 from __future__ import annotations
@@ -61,19 +63,19 @@ def words_from_segments(segments) -> list[dict]:
     return words
 
 
-def run_mlx(path: str, model: str, language: str | None):
+def run_mlx(path: str, model: str, language: str | None, prompt: str | None):
     import mlx_whisper
 
     repo = model if "/" in model else MLX_REPOS.get(model, f"mlx-community/whisper-{model}")
-    result = mlx_whisper.transcribe(path, path_or_hf_repo=repo, word_timestamps=True, language=language)
+    result = mlx_whisper.transcribe(path, path_or_hf_repo=repo, word_timestamps=True, language=language, initial_prompt=prompt)
     return words_from_segments(result.get("segments", [])), result.get("language"), repo
 
 
-def run_faster(path: str, model: str, language: str | None):
+def run_faster(path: str, model: str, language: str | None, prompt: str | None):
     from faster_whisper import WhisperModel
 
     engine = WhisperModel(model, device="auto", compute_type="auto")
-    segments, info = engine.transcribe(path, word_timestamps=True, language=language)
+    segments, info = engine.transcribe(path, word_timestamps=True, language=language, initial_prompt=prompt)
     words = []
     for segment in segments:
         for w in segment.words or []:
@@ -83,11 +85,11 @@ def run_faster(path: str, model: str, language: str | None):
     return words, info.language, model
 
 
-def run_openai(path: str, model: str, language: str | None):
+def run_openai(path: str, model: str, language: str | None, prompt: str | None):
     import whisper
 
     engine = whisper.load_model(model)
-    result = engine.transcribe(path, word_timestamps=True, language=language)
+    result = engine.transcribe(path, word_timestamps=True, language=language, initial_prompt=prompt)
     return words_from_segments(result.get("segments", [])), result.get("language"), model
 
 
@@ -100,6 +102,7 @@ def main() -> int:
     parser.add_argument("output")
     parser.add_argument("--model", default="turbo")
     parser.add_argument("--language", default=None)
+    parser.add_argument("--prompt", default=None)
     parser.add_argument("--backend", choices=sorted(RUNNERS), default=None)
     args = parser.parse_args()
 
@@ -112,7 +115,7 @@ def main() -> int:
 
     backend = available[0]
     try:
-        words, language, model = RUNNERS[backend](args.input, args.model, args.language)
+        words, language, model = RUNNERS[backend](args.input, args.model, args.language, args.prompt)
     except Exception as exc:  # the backend's own error, reported as is
         print(f"{backend} failed on {args.input}: {exc}", file=sys.stderr)
         return 1

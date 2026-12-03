@@ -130,6 +130,42 @@ const lightVariant = z
 
 const CSS_SHADOW = /^[-0-9a-zA-Z.,%#()\s]+$/;
 
+/** The formats a setting can differ in. */
+export const CAPTION_FORMATS = /** @type {const} */ (["9x16", "4x5", "16x9"]);
+
+/**
+ * One value for every format, or a value per format: 3, or {"9x16": 3, "16x9": 6}.
+ * @template {z.ZodType} T
+ * @param {T} value
+ * @param {string} message  what the value is, for a refusal
+ */
+const perFormat = (value, message) =>
+  z.union([value, z.object({ "9x16": value.optional(), "4x5": value.optional(), "16x9": value.optional() }).strict()], {
+    error: `${message}, or such a value per format: {"9x16": ..., "4x5": ..., "16x9": ...}`,
+  });
+
+export const HIGHLIGHT_STYLES = /** @type {const} */ (["box", "color", "underline", "none"]);
+export const CAPTION_POSITIONS = /** @type {const} */ (["bottom", "middle", "top"]);
+
+const highlight = z
+  .object({
+    style: z
+      .enum(HIGHLIGHT_STYLES, {
+        error: 'captions.highlight.style is "box" (a filled box behind the word), "color" (the word in a colour), "underline" or "none"',
+      })
+      .default("box"),
+    color: hexColor("captions.highlight.color").optional(),
+    textColor: hexColor("captions.highlight.textColor").optional(),
+    radius: z.number().min(0).max(60).default(12),
+    thickness: z.number().min(2).max(24).default(8),
+  })
+  .strict();
+
+const SCALE = "captions.scale is between 0.5 and 1.6";
+const POSITION = 'captions.position is "bottom", "middle" or "top"';
+const OFFSET = "captions.offsetY is a number of pixels between -600 and 600";
+const WORDS = "captions.maxWordsPerPage is a whole number from 1 to 8";
+
 const captions = z
   .object({
     faceShadow: z
@@ -138,6 +174,36 @@ const captions = z
       .max(160)
       .regex(CSS_SHADOW, { error: 'captions.faceShadow is a CSS text shadow such as "0 3px 12px rgba(5,13,31,0.6)"' })
       .optional(),
+    highlight: highlight.optional(),
+    color: hexColor("captions.color").optional(),
+    weight: z
+      .number()
+      .int()
+      .min(100)
+      .max(900)
+      .refine((w) => w % 100 === 0, { error: "captions.weight is a font weight from 100 to 900 in steps of 100" })
+      .optional(),
+    uppercase: z.boolean().optional(),
+    scale: perFormat(z.number({ error: SCALE }).min(0.5, { error: SCALE }).max(1.6, { error: SCALE }), SCALE).optional(),
+    position: perFormat(z.enum(CAPTION_POSITIONS, { error: POSITION }), POSITION).optional(),
+    offsetY: perFormat(z.number({ error: OFFSET }).min(-600, { error: OFFSET }).max(600, { error: OFFSET }), OFFSET).optional(),
+    maxWordsPerPage: perFormat(z.number({ error: WORDS }).int({ error: WORDS }).min(1, { error: WORDS }).max(8, { error: WORDS }), WORDS).optional(),
+  })
+  .strict();
+
+export const CLIP_FORMATS = /** @type {const} */ (["9x16", "4x5", "16x9"]);
+
+const clips = z
+  .object({
+    formats: z
+      .array(z.enum(CLIP_FORMATS, { error: 'clips.formats holds "9x16", "4x5" and/or "16x9"' }))
+      .min(1, { error: "clips.formats needs at least one format" })
+      .max(3)
+      .optional(),
+    nameLine: z.boolean().optional(),
+    creditLine: z.boolean().optional(),
+    endCard: z.boolean().optional(),
+    endCardSeconds: z.number().min(1.5).max(8).optional(),
   })
   .strict();
 
@@ -155,6 +221,7 @@ export const brandSchema = z
     variants: z.object({ light: lightVariant.optional() }).strict().optional(),
     font,
     captions: captions.optional(),
+    clips: clips.optional(),
     website: z.string().url({ error: "website must be a full URL such as https://example.com" }).optional(),
   })
   .strict();

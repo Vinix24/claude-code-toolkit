@@ -1,6 +1,6 @@
 ---
 name: explainer-video
-description: Turns a post, blog or idea into a short branded explainer video (30 to 60 seconds) with Remotion, in 4:5 for the LinkedIn feed and 9:16 for Reels, Shorts and TikTok. Asks for the user's logo, colours and website, installs Remotion into a project of their own, writes a storyboard, checks stills and renders an MP4, and can hand it to a LinkedIn post file. Also makes branded "how it works" demos from screen recordings: Claude clicks through a website itself and records it, or records a program on the user's computer while the user demonstrates it, then adds smooth zoom on clicks, its own cursor and step labels in 16:9, 4:5 and 9:16. Also cuts and joins recordings with brand captions (experimental). Use when the user wants an explainer video or animation of a post or idea, a video version of a post, a short for LinkedIn, Reels or Shorts, a screen recording, product demo, walkthrough or how-it-works video of a website or program, or wants to update this video engine.
+description: Turns a post, blog or idea into a short branded explainer video (30 to 60 seconds) with Remotion, in 4:5 for the LinkedIn feed and 9:16 for Reels, Shorts and TikTok. Asks for the user's logo, colours and website, installs Remotion into a project of their own, writes a storyboard, checks stills and renders an MP4, and can hand it to a LinkedIn post file. Also makes branded "how it works" demos from screen recordings: Claude clicks through a website itself and records it, or records a program on the user's computer while the user demonstrates it, then adds smooth zoom on clicks, its own cursor and step labels in 16:9, 4:5 and 9:16. Also cuts and joins recordings with brand captions (experimental). For clips out of a podcast or another existing video, use the video-clips skill of this plugin instead. Use when the user wants an explainer video or animation of a post or idea, a video version of a post, a short for LinkedIn, Reels or Shorts, a screen recording, product demo, walkthrough or how-it-works video of a website or program, or wants to update this video engine.
 argument-hint: "[post file or idea]"
 ---
 
@@ -93,8 +93,10 @@ It prints the path for brand.json, such as `brand/logo.svg`. Write `<project>/br
 }
 ```
 
-`variants`, `muted`, `onAccent`, `surface`, `text`, `website` and `captions.faceShadow` are
-optional. A local font: `"font": {"source": "local", "family": "Brand Sans", "files":
+`variants`, `muted`, `onAccent`, `surface`, `text`, `website`, `captions` and `clips` are
+optional. `captions` sets how captions look (the mark on the active word, colour, weight,
+size, place, words per page) and `clips` what a clip shows; `src/engine/examples/` in the
+project has complete examples and the `video-clips` skill lists every field. A local font: `"font": {"source": "local", "family": "Brand Sans", "files":
 [{"path": "fonts/BrandSans.woff2", "weight": "100 900"}]}` with the file in `public/fonts/`.
 
 Run `npm run check` in the project. It validates the brand, checks that the logo and font
@@ -384,7 +386,7 @@ durations and sizes. The hand-off of step 5 works for these videos too.
 (those edits would be lost) and which pinned packages move. Show this to the user. Only after
 they agree: `$EV update <project> --yes`. It replaces `src/engine/` and the pinned versions in
 `package.json`, runs `npm install`, and never touches brand.json, stories, recordings, public,
-`src/Root.tsx`, `src/scenes/custom/`, `src/examples/`, `walkthroughs/` or `.browser-profiles/`. Then run `npm run typecheck`.
+`src/Root.tsx`, `src/scenes/custom/`, `src/examples/`, `clips/`, `walkthroughs/` or `.browser-profiles/`. Then run `npm run typecheck`.
 
 ## Scenes in the user's own compositions
 
@@ -395,5 +397,5 @@ Every scene renders on its own inside `<BrandProvider brand={brand}>`, placed wi
 
 ## Not in scope
 
-Voice-over, music, face tracking, posting to LinkedIn, editing the logo itself. In screen demos:
+Voice-over, music, posting to LinkedIn, editing the logo itself. In screen demos:
 sound, payments and purchases, typing credentials, and Wayland desktops.

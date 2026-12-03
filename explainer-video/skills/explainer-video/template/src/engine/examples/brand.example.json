@@ -1,0 +1,33 @@
+{
+  "name": "Example Studio",
+  "logo": "brand/logo.svg",
+  "colors": {
+    "background": "#14213D",
+    "surface": "#22335A",
+    "accent": "#FCA311",
+    "text": "#FFFFFF",
+    "muted": "#CBD5E1",
+    "onAccent": "#14213D"
+  },
+  "variants": {
+    "light": { "background": "#F5F3EF", "text": "#14213D" }
+  },
+  "font": { "source": "google", "family": "Inter" },
+  "captions": {
+    "highlight": { "style": "box", "radius": 12 },
+    "weight": 800,
+    "uppercase": false,
+    "scale": 1,
+    "position": "bottom",
+    "offsetY": 0,
+    "maxWordsPerPage": { "9x16": 3, "4x5": 5, "16x9": 7 }
+  },
+  "clips": {
+    "formats": ["9x16", "16x9"],
+    "nameLine": true,
+    "creditLine": true,
+    "endCard": false,
+    "endCardSeconds": 2.5
+  },
+  "website": "https://example.com"
+}

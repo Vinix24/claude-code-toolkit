@@ -60,6 +60,29 @@ Building blocks for your own scenes: `Content`, `SceneFrame`, `Logo`, `Backdrop`
   (`"face"`) or in the card variant's text colour (`"card"`).
 - `RecordingCompositions` registers `recording-4x5` and `recording-9x16`.
 
+## Clips
+
+A fragment of a longer video with captions, a name line and a credit line. A folder under
+`clips/` holds `clip.json`; `examples/clip.example.json` shows every field. Tested on macOS only.
+
+- `clipSchema` / `parseClip` (clip.json) and `clipDataSchema` / `parseClipData` (the edit).
+- `joinSplitWords`, `applyCorrections(words, corrections)`, `buildSegments({start, end, cut})`,
+  `toClipMs`, `buildShots({cameraCuts, faces, segments, speaker, focus})`, `dropFlash`,
+  `clipCaptions`, `nameWindow`, `buildClip`: the edit, as pure functions in `model/clip.mjs`.
+- `frameShot(shot, source, format)`: place and size of the source picture for one shot;
+  `faceLine(format)`, `CLIP_MAX_ZOOM` (1.12), `CLIP_LINES`.
+- `Clip`, `ClipCompositions` (`clip-9x16`, `clip-4x5`, `clip-16x9`, at the frame rate of the
+  source); `clip/entry.tsx` registers only those, so `clips.mjs` renders them in every project.
+- `cli/faces.swift` finds faces with Apple's Vision framework (macOS only).
+
+## Caption style
+
+`brand.json > captions` sets how `CaptionLayer` looks; `examples/brand.example.json` shows
+every field. `resolveCaptionStyle(brand, palette, format)` gives the highlight (`box`,
+`color`, `underline`, `none`), colour, weight, uppercase, scale, position, offset and words
+per page; `captionBandAt(zone, position, offsetY)` gives the band. A prop on `CaptionLayer`
+wins over the brand.
+
 ## Screen demos
 
 A recording (`recording.mp4`) plus `events.json`, and optionally `demo.json`, in a folder under
@@ -87,7 +110,8 @@ A recording (`recording.mp4`) plus `events.json`, and optionally `demo.json`, in
 ## Command line
 
 `node src/engine/cli/video.mjs check | stills | render | studio | browser`,
-`node src/engine/cli/recordings.mjs doctor | prepare | transcribe | edit | stills | render` and
+`node src/engine/cli/recordings.mjs doctor | prepare | transcribe | edit | stills | render`,
+`node src/engine/cli/clips.mjs doctor | transcript | make | prepare | transcribe | faces | shots | words | edit | stills | render` and
 `node src/engine/cli/screen.mjs doctor | web | desktop | stills | render`. `cli/lib/web-runner.mjs`
 plays steps.json with Playwright, `cli/lib/desktop.mjs` records the screen with ffmpeg and
 `cli/cursor_logger.py` logs the cursor without extra permissions.

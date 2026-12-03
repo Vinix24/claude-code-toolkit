@@ -14,7 +14,8 @@
     "studio": "node src/engine/cli/video.mjs studio",
     "recordings": "node src/engine/cli/recordings.mjs",
     "typecheck": "tsc --noEmit",
-    "screen": "node src/engine/cli/screen.mjs"
+    "screen": "node src/engine/cli/screen.mjs",
+    "clips": "node src/engine/cli/clips.mjs"
   },
   "dependencies": {
     "@remotion/bundler": "4.0.448",

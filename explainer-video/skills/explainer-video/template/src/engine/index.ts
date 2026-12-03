@@ -126,3 +126,20 @@ export { StepLabel } from "./screen/StepLabel";
 export type { ScreenLabel } from "./screen/StepLabel";
 export { ScreenCompositions } from "./screen/Compositions";
 export { calculateScreenDemoMetadata } from "./screen/metadata";
+
+// Clips: a fragment of a longer video with brand captions, a name line and a credit line
+export { clipSchema, clipDataSchema } from "./model/clip-schema.mjs";
+export { CLIP_FORMAT_NAMES, DEFAULT_CLIP_FORMATS, DEFAULT_END_CARD_SECONDS, CLIP_LINES, CLIP_MAX_ZOOM } from "./model/clip.mjs";
+export { applyCorrections, joinSplitWords, buildSegments, toClipMs, buildShots, dropFlash, clipCaptions, nameWindow, buildClip, faceLine, frameShot } from "./model/clip.mjs";
+export type { ClipConfig, ClipData } from "./model/clip-schema.mjs";
+export type { ClipWord, ClipShot, ClipSegment, ClipFormat, FaceSample } from "./model/clip.mjs";
+export { parseClip, parseClipData } from "./model/validate.mjs";
+export { Clip, clipFrames, endCardFrames } from "./clip/Clip";
+export type { ClipProps } from "./clip/Clip";
+export { ClipCompositions } from "./clip/Compositions";
+export { calculateClipMetadata } from "./clip/metadata";
+
+// Caption style from brand.json > captions
+export { resolveCaptionStyle, captionBandAt, forFormat, CAPTION_DEFAULTS } from "./model/caption-style.mjs";
+export type { CaptionStyle, HighlightStyle, CaptionPosition, CaptionFormat } from "./model/caption-style.mjs";
+export { HIGHLIGHT_STYLES, CAPTION_POSITIONS, CLIP_FORMATS } from "./model/brand.mjs";

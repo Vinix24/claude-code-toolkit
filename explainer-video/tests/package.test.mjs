@@ -27,6 +27,20 @@ test("the skill has a name and a description that says when to use it", () => {
   assert.match(front[1], /^description: .{80,}/m);
 });
 
+test("the video-clips skill has its frontmatter, the licence line and the rule that a clip says what was said", () => {
+  const text = fs.readFileSync(path.join(PLUGIN, "skills", "video-clips", "SKILL.md"), "utf8");
+  const front = /^---\n([\s\S]*?)\n---\n/.exec(text);
+  assert.ok(front, "SKILL.md starts with frontmatter");
+  assert.match(front[1], /^name: video-clips$/m);
+  assert.match(front[1], /^description: .{80,}/m);
+  for (const phrase of ["Company License", "up to 3 employees", "never rewrite", "highlight", "underline", "clips.mjs", "macOS only", "never publish"]) {
+    assert.ok(text.includes(phrase), `video-clips SKILL.md mentions ${phrase}`);
+  }
+  for (const example of ["brand.example.json", "brand.local-font.example.json", "clip.example.json"]) {
+    JSON.parse(fs.readFileSync(path.join(TEMPLATE, "src", "engine", "examples", example), "utf8"));
+  }
+});
+
 test("the skill asks for logo, colours and website, gates the licence and documents both caption defaults", () => {
   const text = fs.readFileSync(path.join(SKILL, "SKILL.md"), "utf8");
   for (const phrase of ["logo", "colours", "website", "--accept-remotion-license", "Company License", "stills", "3 words", "5 words", "not yet run end-to-end on real recordings"]) {
@@ -65,11 +79,12 @@ test("no Remotion code, node_modules or render output is shipped in the template
   assert.ok(!files.some((f) => f.startsWith("node_modules/") || f.startsWith("out/") || f.endsWith(".mp4") || f === "package-lock.json"));
 });
 
-test("no personal brand in the public plugin", () => {
+test("no personal brand, private path or client material in the public plugin", () => {
   for (const file of filesIn(PLUGIN)) {
     if (/\.(png|mp4)$/.test(file) || file.endsWith("package.test.mjs")) continue;
     const text = fs.readFileSync(file, "utf8");
     assert.ok(!/vincent/i.test(text), `${path.relative(PLUGIN, file)} mentions a personal name`);
+    assert.ok(!/kabeltjes|van deth|vnx|~\/Business/i.test(text), `${path.relative(PLUGIN, file)} holds private material`);
   }
 });
 

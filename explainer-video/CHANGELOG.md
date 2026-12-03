@@ -1,5 +1,34 @@
 # Changelog
 
+## 1.2.0 (2026-12-03)
+
+Clips: captioned fragments of podcasts, interviews and other videos, and captions you set up
+in brand.json.
+
+- New skill `video-clips` and `node src/engine/cli/clips.mjs doctor | transcript | make |
+  prepare | transcribe | faces | shots | words | edit | stills | render`. A clip folder holds
+  `clip.json`: the source video, start and end, cuts in the middle, the speaker's name, a
+  credit line and corrections of misheard words by number.
+- `transcript` writes a whole video as sentences with their times, to pick clips from.
+  Transcription stays on the user's computer; `terms` gives Whisper the names to spell right.
+- 9:16, 4:5 and 16:9 at the frame rate of the source. Where the format crops the sides, the
+  crop sits on the face in view per camera shot and does not move inside a shot. Camera
+  changes come from ffmpeg; faces from Apple's Vision framework, on macOS only. Elsewhere the
+  crop is centred and `focus` in clip.json aims it.
+- The name line only shows while the speaker is in view. A clip that starts just before a
+  camera change holds the first frame of the next shot instead of flashing the previous one.
+  Sound fades two frames at the start, the end and every join.
+- `brand.json > captions`: `highlight` (`box`, `color`, `underline` or `none`, with colour,
+  text colour, radius and thickness), `color`, `weight`, `uppercase`, and `scale`, `position`,
+  `offsetY` and `maxWordsPerPage` as one value or a value per format. Without it captions look
+  as they did.
+- `brand.json > clips`: `formats`, `nameLine`, `creditLine`, `endCard` and `endCardSeconds`.
+- `CaptionLayer` reads the caption style from the brand and now knows the 16:9 safe zone.
+- `transcribe.py` takes `--prompt`.
+- Examples in `src/engine/examples/`: a full brand.json, one with a local font file and an
+  underline, and a clip.json.
+- Tested on macOS only. Face detection is not available on Windows and Linux.
+
 ## 1.1.0 (2026-10-23)
 
 Screen recordings: branded how-it-works demos of websites and desktop programs.

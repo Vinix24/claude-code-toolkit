@@ -1,6 +1,6 @@
 # explainer-video
 
-A Claude Code skill that turns a post or an idea into a short branded explainer video of 30 to 60 seconds, made with [Remotion](https://www.remotion.dev). It renders 4:5 for the LinkedIn feed and 9:16 for Reels, Shorts and TikTok. It also makes "how it works" demos from screen recordings: Claude clicks through a website itself, or records a program while you demonstrate it, and the engine adds smooth zoom on clicks, its own cursor and step labels in your brand, in 16:9, 4:5 and 9:16.
+Claude Code skills that make short videos in your own brand with [Remotion](https://www.remotion.dev). `explainer-video` turns a post or an idea into an explainer of 30 to 60 seconds, in 4:5 for the LinkedIn feed and 9:16 for Reels, Shorts and TikTok. `video-clips` cuts fragments out of a podcast, an interview or any other video and captions them, with the active word marked, in 9:16, 4:5 and 16:9. The plugin also makes "how it works" demos from screen recordings: Claude clicks through a website itself, or records a program while you demonstrate it, and the engine adds smooth zoom on clicks, its own cursor and step labels in your brand, in 16:9, 4:5 and 9:16.
 
 **Remotion licence.** The skill installs Remotion into a project of yours with npm. Remotion is free for individuals, for-profit organisations with up to 3 employees, non-profits and evaluation. Larger companies need a Remotion Company License from [remotion.pro](https://remotion.pro). The skill shows this before it installs anything and only goes on when you agree. This repository holds no Remotion code: npm fetches it. Terms: [Remotion LICENSE.md](https://github.com/remotion-dev/remotion/blob/main/LICENSE.md).
 
@@ -15,10 +15,27 @@ From the public marketplace, inside Claude Code:
 
 The same from a terminal: `claude plugin marketplace add Vinix24/claude-code-toolkit`, then `claude plugin install explainer-video@claude-code-toolkit`. A plugin installed from the terminal loads in the next session, or after `/reload-plugins` in an open one.
 
-Then ask for a video ("make an explainer video of this post") or start the skill yourself:
+Then ask for a video ("make an explainer video of this post", "cut three clips from this podcast") or start a skill yourself:
 
 ```
 /explainer-video:explainer-video path/to/post.md
+/explainer-video:video-clips path/to/episode.mp4
+```
+
+## From install to a first clip
+
+1. Install the plugin (above) and ask: "make a clip from `~/Movies/episode.mp4`, from 12:34 to 13:20".
+2. The skill asks for your logo, colours, website and font, shows the Remotion licence line and, after your yes, sets up a project folder with `npm install`.
+3. It writes `brand.json` and `clips/<name>/clip.json`, transcribes on your own computer and shows you the words it corrected.
+4. It renders stills, looks at them, and renders `out/<name>-9x16.mp4` and `out/<name>-16x9.mp4`.
+
+The same by hand, inside the project (ffmpeg on your PATH, and Python 3 with `pip install mlx-whisper` on Apple silicon or `pip install faster-whisper` elsewhere):
+
+```
+node src/engine/cli/clips.mjs doctor                      # what works on this computer
+cp src/engine/examples/brand.example.json brand.json      # then set your own logo, colours and font
+mkdir -p clips/first && cp src/engine/examples/clip.example.json clips/first/clip.json   # then set source, start and end
+node src/engine/cli/clips.mjs make clips/first            # prepare, transcribe, faces, shots, edit, stills, render
 ```
 
 You need Node.js 18 or newer with npm. The skill sets up the project and runs `npm install` for Remotion itself. For the recordings part you also need ffmpeg, and Python with a Whisper package for transcription (see "Recordings").
@@ -33,6 +50,28 @@ Built for macOS, Windows and Linux. Tested on macOS.
 4. **Your font**, optionally: a Google Font by name, or a font file of your own. A system font stack is always behind it.
 
 Everything brand-related goes into one file, `brand.json`, checked with a zod schema. Without a logo or colours the render is refused with a message that says what is missing.
+
+## One file for your brand
+
+`brand.json` holds the logo, the colours, the font and how captions look. Only `name`, `logo`, `colors.background`, `colors.accent` and `font` are required.
+
+| Field | What it sets | Default |
+|---|---|---|
+| `logo` | SVG or PNG in `public/` | required |
+| `colors` | `background`, `accent`, and optionally `surface`, `text`, `muted`, `onAccent` | the optional ones are derived |
+| `font` | `{"source": "google", "family": "Inter"}`, or a file of your own: `{"source": "local", "family": "Brand Sans", "files": [{"path": "fonts/BrandSans.woff2", "weight": "100 900"}]}` | required |
+| `captions.highlight.style` | The mark on the word being spoken: `box` (filled box behind it), `color` (the word in a colour), `underline` or `none` | `box` |
+| `captions.highlight.color`, `textColor`, `radius`, `thickness` | Colour of the mark, text on a box, corner radius of the box, thickness of the underline | accent, `onAccent`, 12, 8 |
+| `captions.color` | Colour of the other caption words and of the name line. Set a light colour when your brand's text is dark: captions lie over video | the text colour |
+| `captions.weight`, `uppercase` | Font weight (100 to 900) and capitals | 800, `false` |
+| `captions.scale` | Caption size as a factor, 0.5 to 1.6 | 1 |
+| `captions.position`, `offsetY` | `bottom`, `middle` or `top`, and a shift in pixels (down is positive) | `bottom`, 0 |
+| `captions.maxWordsPerPage` | Words shown at a time | 3 words in 9:16, 5 words in 4:5, 7 in 16:9 |
+| `clips.formats` | Which clip formats `render` makes | `["9x16", "16x9"]` |
+| `clips.nameLine`, `creditLine` | The speaker's name and the "from ..." line on a clip | both `true` |
+| `clips.endCard`, `endCardSeconds` | A quiet card with your logo, a line and your website after a clip | `false`, 2.5 |
+
+`scale`, `position`, `offsetY` and `maxWordsPerPage` take one value or a value per format: `{"9x16": 3, "16x9": 6}`. An unknown field or a wrong value is refused with the field's name. Complete examples are in `src/engine/examples/` of a project: a neutral `brand.example.json`, `brand.local-font.example.json` (a font file, an underline, an end card) and `clip.example.json`.
 
 ## What it installs
 
@@ -89,6 +128,20 @@ The skill can also cut and join recordings: it drops filler words and silences, 
 - Transcription runs on your own machine: mlx-whisper on Apple silicon, otherwise faster-whisper or openai-whisper. Audio is never sent to a cloud service. The Whisper package downloads its model once.
 - ffmpeg and ffprobe come from your PATH. The skill tells you how to install them (`brew install ffmpeg`, `winget install --id Gyan.FFmpeg -e`, `sudo apt install ffmpeg`) and never installs system software itself.
 
+## Clips
+
+From a long video to captioned fragments. **Tested on macOS only.**
+
+- **Finding moments.** `clips transcript <video>` transcribes the whole video on your computer and writes every sentence with its start and end. Claude proposes clips from it; you choose.
+- **clip.json** per clip: the source, `start` and `end` in seconds, optional `cut` (stretches removed inside the clip), `name`, `credit`, `speaker` (`left`, `right` or `any`: the side of their own camera picture the speaker sits on, which tells two cameras apart), `terms` (names Whisper should spell right) and `words` (corrections by word number).
+- **The clip says what was said.** Corrections fix misheard words. Nothing is rewritten or reordered. The other person's "yes" can be left out of the captions; it stays audible.
+- **The crop.** Where the format is narrower than the source, the picture is cropped on the face in view, once per camera shot, without movement inside a shot. Camera changes are found with ffmpeg. Faces are found with Apple's Vision framework, on your Mac. **On Windows and Linux there is no face detection**: the crop is centred and `focus` in clip.json aims it by hand.
+- **The lines.** The name line shows in the first shot of at least two seconds in which the speaker is in view, so nobody else gets their name. The credit line stays.
+- **Stills first.** One still per camera shot with the safe zone drawn in, and a contact sheet, before anything is rendered.
+- Output: H.264 MP4 at the frame rate of the source (rounded), with the sound of the source.
+
+Limits: with one mixed video the picture shows whoever the editor cut to, often the listener. A 16:9 source in 9:16 is enlarged about two times, so 1080p looks soft. A cut inside a clip shows as a small jump unless it lands on a camera change. No music, B-roll, zooms or automatic scoring of "viral" moments. A clip from someone else's show needs their OK before you publish it.
+
 ## Screen recordings
 
 How-it-works demos, from a recording to a branded video. **Built for macOS, Windows and Linux; tested on macOS only.**
@@ -136,7 +189,7 @@ This plugin is an exception to the toolkit's local-first rule in a few named pla
 - `npm install` downloads the packages from the npm registry, and Remotion downloads its Chrome Headless Shell from Google's storage once per project.
 - A Google Font in `brand.json` is loaded from Google Fonts while rendering. A local font file is not.
 - The website check fetches the page and its stylesheets from the address you give, and a logo only after you agree.
-- Transcription runs locally; the Whisper package downloads its model once from Hugging Face. No audio is uploaded.
+- Transcription runs locally; the Whisper package downloads its model once from Hugging Face. No audio is uploaded. Face detection for clips runs locally too.
 - Web demos: `npx playwright install chromium` downloads Chromium from Playwright's servers once. A walkthrough visits the website in its steps file like any browser does, so that site sees the visit and what the steps type. A login session stays in `.browser-profiles/` in your project.
 - Desktop demos record your screen locally; nothing is uploaded.
 
@@ -149,7 +202,8 @@ This plugin is an exception to the toolkit's local-first rule in a few named pla
 - No voice-over and no music.
 - It does not edit the content of your logo or generate images.
 - It does not post to LinkedIn; the hand-off only prepares the files.
-- Recordings: cutting, joining and captions only, and not yet run end-to-end on real recordings. No face tracking.
+- Recordings: cutting, joining and captions only, and not yet run end-to-end on real recordings.
+- Clips: no music, B-roll, zooms or effects, no automatic choice of moments without you, no face detection on Windows and Linux, no speaker recognition by voice.
 - Screen demos: no sound, no payments or purchases, no typing of credentials, no Wayland. Not tested on Windows and Linux.
 - It is not a replacement for Remotion's own agent skill. For Remotion work outside these scenes, install that one: `npx skills add remotion-dev/skills`.
 
@@ -160,6 +214,6 @@ cd explainer-video
 node --test tests/*.test.mjs
 ```
 
-`cut`, `formats`, `literals`, `cli`, `package` and `screen-model` run in seconds without network. `project.test.mjs` scaffolds a fresh project with `npm install`, typechecks it, renders a still of every scene type in both formats with two test brands, tries a local font file and a custom scene, and renders a full 4:5 video. It needs the network on its first run and takes a few minutes. `screen.test.mjs` scaffolds its own project, checks the steps, events and demo schemas, plays a real walkthrough in Chromium against a local page it serves itself, checks that a final action is stopped, and renders stills and a short 4:5 ScreenDemo that ffprobe checks; it also needs ffmpeg on PATH. Set `EXPLAINER_VIDEO_SKIP_SLOW=1` to skip it, or `EXPLAINER_VIDEO_KEEP=<folder>` to keep the stills and the video.
+`cut`, `formats`, `literals`, `cli`, `package`, `screen-model` and `clip-model` run in seconds without network. `project.test.mjs` scaffolds a fresh project with `npm install`, typechecks it, renders a still of every scene type in both formats with two test brands, tries a local font file and a custom scene, and renders a full 4:5 video. It needs the network on its first run and takes a few minutes. `screen.test.mjs` scaffolds its own project, checks the steps, events and demo schemas, plays a real walkthrough in Chromium against a local page it serves itself, checks that a final action is stopped, and renders stills and a short 4:5 ScreenDemo that ffprobe checks; it also needs ffmpeg on PATH. `clips.test.mjs` scaffolds its own project, checks clip.json and the caption fields of brand.json, makes a short video with ffmpeg, cuts a clip from it with a hand-written transcript and renders stills in three formats and a video with two brands that differ in font, colours and highlight; transcription and face detection are not run there. Set `EXPLAINER_VIDEO_SKIP_SLOW=1` to skip the slow files, or `EXPLAINER_VIDEO_KEEP=<folder>` to keep the stills and the video.
 
 The literals test enforces that no component or scene holds a hex colour, a colour function, a CSS colour name, a font name or a logo path: they all come from `brand.json`.

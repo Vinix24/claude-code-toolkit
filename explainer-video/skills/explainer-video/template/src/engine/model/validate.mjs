@@ -2,6 +2,7 @@
 // CLI in Node. A refusal names the file, the field and what to change.
 
 import { brandSchema } from "./brand.mjs";
+import { clipDataSchema, clipSchema } from "./clip-schema.mjs";
 import { editSchema, jobSchema } from "./recording.mjs";
 import { demoSchema, eventsSchema, screenDemoSchema } from "./screen.mjs";
 import { storyboardSchema } from "./storyboard.mjs";
@@ -128,6 +129,22 @@ export const parseDemo = (raw, file = "demo.json") =>
  */
 export const parseScreenDemo = (raw, file = "screen demo") =>
   parseWith(screenDemoSchema, raw, file, "Refused: the screen demo has no data. Render it with src/engine/cli/screen.mjs.", "Refused: the screen demo data is invalid.");
+
+/**
+ * @param {unknown} raw
+ * @param {string} [file]
+ * @returns {import("./clip-schema.mjs").ClipConfig}
+ */
+export const parseClip = (raw, file = "clip.json") =>
+  parseWith(clipSchema, raw, file, "Refused: there is no clip.", "Refused: clip.json is invalid.");
+
+/**
+ * @param {unknown} raw
+ * @param {string} [file]
+ * @returns {import("./clip-schema.mjs").ClipData}
+ */
+export const parseClipData = (raw, file = "clip edit") =>
+  parseWith(clipDataSchema, raw, file, "Refused: the clip has no edit. Make it with src/engine/cli/clips.mjs.", "Refused: the clip edit is invalid.");
 
 /**
  * A storyboard that asks for the light variant needs a brand that has one.

@@ -1,21 +1,22 @@
-// Word captions in the caption band of the format, with the active word in an accent box.
-// Ported from CaptionLayer in the iPhone edit and reworked to the brand:
-// - pages of at most N words (3 in 9:16, 5 in 4:5 by default), at most two lines;
+// Word captions in the caption band of the format, with the active word marked.
+// - pages of at most N words (3 in 9:16, 5 in 4:5, 7 in 16:9 by default), at most two lines;
 // - the font shrinks from the format's size to its minimum when a page does not fit;
 // - centred on the safe zone's centre (x 502 in 9:16), bottom fixed to the band's bottom;
 // - inactive words: text colour with the brand's face shadow on video ("face"), or the
 //   card variant's text colour on a card ("card"); no box behind the whole line;
-// - the active word sits in an accent box with rounded corners and the on-accent colour;
-//   the space before a word stays outside the box.
-//
-// Experimental: not yet run end-to-end on real recordings.
+// - the active word is marked the way brand.json > captions.highlight says: a filled box
+//   (the default, in the accent colour), the word in a colour, an underline, or no mark;
+//   the space before a word stays outside the mark;
+// - brand.json > captions also sets weight, uppercase, scale, position, offsetY and the
+//   words per page. A prop on this component wins over the brand.
 
 import React, { useMemo } from "react";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
 import { fitTextOnNLines } from "@remotion/layout-utils";
 import type { Caption } from "@remotion/captions";
 import { DEFAULT_COMBINE_MS, paginateCaptions } from "../model/captions.mjs";
-import { SAFE_ZONES, formatOf } from "../model/formats.mjs";
+import { safeZoneOf, screenFormatOf } from "../model/formats.mjs";
+import { captionBandAt, resolveCaptionStyle } from "../model/caption-style.mjs";
 import type { VariantName } from "../model/palette.mjs";
 import { useTheme } from "../brand/theme";
 
@@ -27,7 +28,7 @@ export type SurfaceRange = { from: number; to?: number; surface: CaptionSurface 
 export type CaptionLayerProps = {
   /** Captions in milliseconds on this composition's timeline (the cut timeline). */
   captions: readonly Caption[];
-  /** Words per page. Default: 3 in 9:16, 5 in 4:5. */
+  /** Words per page. Default: brand.json > captions.maxWordsPerPage, else 3 in 9:16, 5 in 4:5, 7 in 16:9. */
   maxWordsPerPage?: number;
   combineWithinMs?: number;
   /** From this frame on no captions are shown, for example during the closing card. */
@@ -76,22 +77,23 @@ export const CaptionLayer: React.FC<CaptionLayerProps> = ({
   maxLines,
   band,
   centerX,
-  fontWeight = 800,
+  fontWeight,
 }) => {
   const frame = useCurrentFrame();
   const { fps, width, height } = useVideoConfig();
   const theme = useTheme();
-  const format = formatOf(width, height);
-  const zone = format ? SAFE_ZONES[format] : null;
+  const format = screenFormatOf(width, height);
+  const zone = safeZoneOf(width, height);
+  const style = useMemo(() => resolveCaptionStyle(theme.brand, theme.palettes.default, format), [theme.brand, theme.palettes.default, format]);
   if (!zone && (!band || centerX === undefined || maxWordsPerPage === undefined)) {
     throw new Error(
-      `CaptionLayer has no safe zone for ${width}x${height}. Pass band, centerX and maxWordsPerPage, or use 1080x1350 or 1080x1920.`,
+      `CaptionLayer has no safe zone for ${width}x${height}. Pass band, centerX and maxWordsPerPage, or use 1080x1920, 1080x1350 or 1920x1080.`,
     );
   }
   const defaults = zone
-    ? { ...zone.captions, band: zone.captionBand, centerX: zone.centerX }
+    ? { ...zone.captions, band: captionBandAt(zone, style.position, style.offsetY), centerX: zone.centerX }
     : { fontSize: 60, minFontSize: 48, maxWidth: Math.round(width * 0.78), maxLines: 2, maxWordsPerPage: 3, band: { top: 0, bottom: height }, centerX: width / 2 };
-  const words = maxWordsPerPage ?? defaults.maxWordsPerPage;
+  const words = maxWordsPerPage ?? style.maxWordsPerPage ?? defaults.maxWordsPerPage;
   const pages = useMemo(() => paginateCaptions(captions, { maxWordsPerPage: words, combineWithinMs }), [captions, words, combineWithinMs]);
 
   if (endFrame !== undefined && frame >= endFrame) {
@@ -107,14 +109,15 @@ export const CaptionLayer: React.FC<CaptionLayerProps> = ({
   const center = centerX ?? defaults.centerX;
   const boxWidth = maxWidth ?? defaults.maxWidth;
   const lines = maxLines ?? defaults.maxLines;
-  const maxSize = fontSize ?? defaults.fontSize;
-  const minSize = minFontSize ?? defaults.minFontSize;
+  const maxSize = fontSize ?? Math.round(defaults.fontSize * style.scale);
+  const minSize = minFontSize ?? Math.round(defaults.minFontSize * style.scale);
+  const weight = fontWeight ?? style.weight;
   const fitted = fitTextOnNLines({
-    text: page.text,
+    text: style.uppercase ? page.text.toUpperCase() : page.text,
     maxLines: lines,
     maxBoxWidth: boxWidth * 0.94,
     fontFamily: theme.fontFamily,
-    fontWeight,
+    fontWeight: weight,
     maxFontSize: maxSize,
     validateFontIsLoaded: false,
   }).fontSize;
@@ -122,8 +125,30 @@ export const CaptionLayer: React.FC<CaptionLayerProps> = ({
 
   const onCard = surfaceAt(surface, frame) === "card";
   const cardPalette = theme.palettes[cardVariant ?? (theme.palettes.light ? "light" : "default")] ?? theme.palettes.default;
-  const inactiveColor = onCard ? cardPalette.text : theme.palettes.default.text;
-  const accent = theme.palettes.default;
+  const inactiveColor = onCard ? cardPalette.text : style.color;
+  const mark = style.highlight;
+  const inactiveStyle: React.CSSProperties = { color: inactiveColor, textShadow: onCard ? "none" : theme.faceShadow, padding: "0 0.16em" };
+  const activeStyle: React.CSSProperties =
+    mark.style === "box"
+      ? {
+          background: mark.color,
+          color: mark.textColor,
+          borderRadius: mark.radius,
+          padding: "0 0.16em",
+          boxDecorationBreak: "clone",
+          WebkitBoxDecorationBreak: "clone",
+        }
+      : mark.style === "color"
+        ? { ...inactiveStyle, color: mark.textColor }
+        : mark.style === "underline"
+          ? {
+              ...inactiveStyle,
+              textDecorationLine: "underline",
+              textDecorationColor: mark.color,
+              textDecorationThickness: mark.thickness,
+              textUnderlineOffset: "0.16em",
+            }
+          : inactiveStyle;
 
   return (
     <AbsoluteFill style={{ pointerEvents: "none" }}>
@@ -138,9 +163,10 @@ export const CaptionLayer: React.FC<CaptionLayerProps> = ({
           justifyContent: "center",
           textAlign: "center",
           fontFamily: theme.fontFamily,
-          fontWeight,
+          fontWeight: weight,
           fontSize: size,
-          lineHeight: 1.1,
+          lineHeight: mark.style === "underline" ? 1.25 : 1.1,
+          textTransform: style.uppercase ? "uppercase" : "none",
         }}
       >
         <div>
@@ -152,24 +178,7 @@ export const CaptionLayer: React.FC<CaptionLayerProps> = ({
             return (
               <React.Fragment key={i}>
                 {i > 0 && lead === "" ? " " : lead}
-                <span
-                  style={
-                    active
-                      ? {
-                          background: accent.accent,
-                          color: accent.onAccent,
-                          borderRadius: 12,
-                          padding: "0 0.16em",
-                          boxDecorationBreak: "clone",
-                          WebkitBoxDecorationBreak: "clone",
-                        }
-                      : {
-                          color: inactiveColor,
-                          textShadow: onCard ? "none" : theme.faceShadow,
-                          padding: "0 0.16em",
-                        }
-                  }
-                >
+                <span style={active ? activeStyle : inactiveStyle}>
                   {word}
                 </span>
               </React.Fragment>

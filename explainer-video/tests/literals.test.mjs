@@ -32,6 +32,7 @@ test("the scanner sees every component, scene and custom scene", () => {
     "CursorLayer.tsx",
     "BlurLayer.tsx",
     "StepLabel.tsx",
+    "Clip.tsx",
   ]) {
     assert.ok(names.includes(expected), `${expected} is scanned`);
   }

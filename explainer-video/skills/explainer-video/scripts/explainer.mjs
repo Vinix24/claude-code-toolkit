@@ -183,7 +183,7 @@ const scaffold = ({ positionals, options }) => {
   fs.mkdirSync(project, { recursive: true });
   copyTree(TEMPLATE, project, (rel) => rel === "_gitignore");
   fs.copyFileSync(path.join(TEMPLATE, "_gitignore"), path.join(project, ".gitignore"));
-  for (const dir of ["stories", "recordings", "walkthroughs", path.join("public", "brand")]) {
+  for (const dir of ["stories", "recordings", "walkthroughs", "clips", path.join("public", "brand")]) {
     fs.mkdirSync(path.join(project, dir), { recursive: true });
   }
   const version = pluginVersion();
@@ -294,7 +294,7 @@ const update = ({ positionals, options }) => {
       for (const f of plan.localEdits) console.log(`  edited   src/engine/${f}`);
     }
     console.log(
-      "Untouched: brand.json, stories/, recordings/, walkthroughs/, .browser-profiles/, public/, src/Root.tsx, src/index.ts, src/scenes/custom/, src/examples/ and every other file outside src/engine/.",
+      "Untouched: brand.json, stories/, recordings/, walkthroughs/, clips/, .browser-profiles/, public/, src/Root.tsx, src/index.ts, src/scenes/custom/, src/examples/ and every other file outside src/engine/.",
     );
   }
   if (options.diff) {

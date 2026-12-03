@@ -1,0 +1,17 @@
+{
+  "name": "Example Press",
+  "logo": "brand/logo.svg",
+  "colors": { "background": "#1B4332", "accent": "#FFD166", "text": "#FFFFFF" },
+  "font": {
+    "source": "local",
+    "family": "Example Serif",
+    "files": [{ "path": "fonts/ExampleSerif.woff2", "weight": "100 900" }]
+  },
+  "captions": {
+    "highlight": { "style": "underline", "thickness": 10 },
+    "weight": 700,
+    "maxWordsPerPage": { "9x16": 4 }
+  },
+  "clips": { "formats": ["9x16"], "creditLine": false, "endCard": true, "endCardSeconds": 2 },
+  "website": "https://example.com"
+}

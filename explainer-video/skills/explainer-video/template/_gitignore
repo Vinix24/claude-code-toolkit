@@ -3,4 +3,6 @@ out
 .DS_Store
 recordings/*/work
 walkthroughs/*/work
+clips/*/work
+clips/_transcripts
 .browser-profiles
