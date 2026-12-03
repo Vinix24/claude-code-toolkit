@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.3.0 (2026-12-03)
+
+Clips: a second name line, lines you can scale, and a clip without sound.
+
+- `clip.json > otherName`: the name of the other person in a two-camera clip. It shows in the
+  first shot of at least two seconds that has their face in view, and needs `speaker` set to
+  `left` or `right`.
+- Name lines slide in from the left and out again, in place of a fade. The credit line stays
+  and is complete on the first frame.
+- `brand.json > clips.lineScale` (0.6 to 2) sizes the name and credit lines; they were small on
+  a phone.
+- `Clip` takes `muted`, for a clip that is used as a picture under other audio. A frozen clip
+  whose frame changed every frame carried the sound of that stretch.
+
 ## 1.2.0 (2026-12-03)
 
 Clips: captioned fragments of podcasts, interviews and other videos, and captions you set up

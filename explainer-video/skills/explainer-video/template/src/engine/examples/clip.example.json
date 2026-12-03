@@ -6,6 +6,7 @@
   "language": "en",
   "terms": ["Example Studio", "Kubernetes"],
   "name": "Sam Example",
+  "otherName": "Robin Host",
   "credit": "From The Example Show, episode 12",
   "speaker": "left",
   "words": [

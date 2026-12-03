@@ -7,7 +7,7 @@
 // brand.json > captions (how the active word is marked, size and place).
 
 import React from "react";
-import { AbsoluteFill, Freeze, OffthreadVideo, Sequence, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, Easing, Freeze, OffthreadVideo, Sequence, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import type { Brand } from "../model/brand.mjs";
 import { CLIP_LINES, DEFAULT_END_CARD_SECONDS, frameShot, type ClipFormat } from "../model/clip.mjs";
 import type { ClipData } from "../model/clip-schema.mjs";
@@ -20,7 +20,13 @@ import { Logo } from "../components/Logo";
 import { SafeZoneGuide } from "../layout/SafeZoneGuide";
 import { CaptionLayer } from "../recording/CaptionLayer";
 
-export type ClipProps = { brand?: Brand; clip?: ClipData; guides?: boolean };
+export type ClipProps = {
+  brand?: Brand;
+  clip?: ClipData;
+  guides?: boolean;
+  /** Without sound, for a clip that is used as a picture under other audio. */
+  muted?: boolean;
+};
 
 const FADE_FRAMES = 6;
 
@@ -33,50 +39,71 @@ export const clipFrames = (clip: ClipData) => Math.max(1, frameOf(clip.durationM
 export const endCardFrames = (brand: Brand, fps: number) =>
   brand.clips?.endCard ? Math.round((brand.clips.endCardSeconds ?? DEFAULT_END_CARD_SECONDS) * fps) : 0;
 
+const NAME_FRAMES = 9;
+
+/**
+ * The name lines and the credit line. A name slides in from the left when its person comes
+ * into view and slides out again; the credit line stays. The first frame shows the credit
+ * line complete, because it may be used as the thumbnail.
+ */
 const Lines: React.FC<{ clip: ClipData; format: ClipFormat }> = ({ clip, format }) => {
   const frame = useCurrentFrame();
   const { fps, height } = useVideoConfig();
   const theme = useTheme();
   const zone = SCREEN_SAFE_ZONES[format];
-  const sizes = CLIP_LINES[format];
+  const scale = theme.brand.clips?.lineScale ?? 1;
+  const base = CLIP_LINES[format];
+  const sizes = { name: Math.round(base.name * scale), credit: Math.round(base.credit * scale), bar: base.bar, gap: base.gap };
   const palette = theme.palettes.default;
   const style = resolveCaptionStyle(theme.brand, palette, format);
   // Above the captions when they sit at the bottom, otherwise where the caption band would be.
   const bottom = style.position === "bottom" ? captionBandAt(zone, "bottom", style.offsetY).top - sizes.gap : zone.captionBand.bottom;
-  const name = theme.brand.clips?.nameLine === false ? null : clip.name;
+  const names = theme.brand.clips?.nameLine === false ? [] : [clip.name, clip.otherName].filter((n): n is NonNullable<typeof n> => Boolean(n));
   const credit = theme.brand.clips?.creditLine === false ? null : clip.credit;
-  let nameOpacity = 0;
-  if (name) {
-    const from = frameOf(name.fromMs, fps);
-    const to = frameOf(name.toMs, fps);
-    nameOpacity = Math.min(
-      interpolate(frame, [from, from + FADE_FRAMES], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }),
-      interpolate(frame, [to - FADE_FRAMES, to], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }),
-    );
-  }
-  if (!credit && nameOpacity === 0) {
+  const shown = names
+    .map((name) => {
+      const from = frameOf(name.fromMs, fps);
+      const to = frameOf(name.toMs, fps);
+      const ease = { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.out(Easing.cubic) } as const;
+      return { text: name.text, progress: Math.min(interpolate(frame, [from, from + NAME_FRAMES], [0, 1], ease), interpolate(frame, [to - NAME_FRAMES, to], [1, 0], ease)) };
+    })
+    .filter((n) => n.progress > 0);
+  if (!credit && shown.length === 0) {
     return null;
   }
+  const nameHeight = Math.round(sizes.name * 1.2) + Math.round(sizes.credit * 0.35);
   return (
     <div
       style={{
         position: "absolute",
         left: zone.safe.left,
         bottom: height - bottom,
+        maxWidth: zone.safe.right - zone.safe.left,
         borderLeft: `${sizes.bar}px solid ${palette.accent}`,
         paddingLeft: 18,
         display: "flex",
         flexDirection: "column",
-        gap: 6,
         fontFamily: theme.fontFamily,
         textShadow: theme.faceShadow,
       }}
     >
-      {name ? (
-        <div style={{ fontWeight: 800, fontSize: sizes.name, lineHeight: 1.1, color: style.color, opacity: nameOpacity, height: nameOpacity === 0 ? 0 : undefined, overflow: "hidden" }}>
-          {name.text}
+      {shown.map((name) => (
+        <div key={name.text} style={{ height: nameHeight * name.progress, overflow: "hidden" }}>
+          <div
+            style={{
+              fontWeight: 800,
+              fontSize: sizes.name,
+              lineHeight: 1.2,
+              whiteSpace: "nowrap",
+              color: style.color,
+              opacity: name.progress,
+              transform: `translateX(${(name.progress - 1) * 36}px)`,
+            }}
+          >
+            {name.text}
+          </div>
         </div>
-      ) : null}
+      ))}
       {credit ? <div style={{ fontWeight: 500, fontSize: sizes.credit, lineHeight: 1.2, color: theme.brand.captions?.color ? style.color : palette.muted }}>{credit}</div> : null}
     </div>
   );
@@ -118,7 +145,7 @@ const EndCard: React.FC<{ clip: ClipData; format: ClipFormat }> = ({ clip, forma
   );
 };
 
-const Picture: React.FC<{ clip: ClipData; format: ClipFormat }> = ({ clip, format }) => {
+const Picture: React.FC<{ clip: ClipData; format: ClipFormat; muted?: boolean }> = ({ clip, format, muted }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const { palette } = useTheme();
@@ -137,6 +164,7 @@ const Picture: React.FC<{ clip: ClipData; format: ClipFormat }> = ({ clip, forma
           <Sequence key={i} from={from} durationInFrames={duration} layout="none">
             <OffthreadVideo
               src={src}
+              muted={muted}
               trimBefore={Math.round(seg.srcSec * fps)}
               // Two frames of fade in and out, so a join or the end does not click.
               volume={(f) => Math.max(0, Math.min(1, (f + 1) / 2, (duration - f) / 2))}
@@ -154,7 +182,7 @@ const Picture: React.FC<{ clip: ClipData; format: ClipFormat }> = ({ clip, forma
   );
 };
 
-export const Clip: React.FC<ClipProps> = ({ brand, clip, guides }) => {
+export const Clip: React.FC<ClipProps> = ({ brand, clip, guides, muted }) => {
   const { fps, width, height } = useVideoConfig();
   if (!brand || !clip) {
     throw new Error("A clip needs a brand and an edit. Render it with src/engine/cli/clips.mjs.");
@@ -168,7 +196,7 @@ export const Clip: React.FC<ClipProps> = ({ brand, clip, guides }) => {
   return (
     <BrandProvider brand={brand} lang={clip.lang}>
       <Sequence durationInFrames={main}>
-        <Picture clip={clip} format={format} />
+        <Picture clip={clip} format={format} muted={muted} />
         <Lines clip={clip} format={format} />
       </Sequence>
       <CaptionLayer captions={clip.captions} endFrame={main} />

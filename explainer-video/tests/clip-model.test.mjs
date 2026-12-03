@@ -104,11 +104,14 @@ test("a flash before the first camera change becomes a held frame; the name wait
   assert.deepEqual(clip.nameWindow(dropped.shots), { fromMs: 1500, toMs: 6500 });
   assert.deepEqual(clip.nameWindow([{ fromMs: 0, toMs: 3000, faceX: 0.3, faceY: 0.3, speaker: true }]), { fromMs: 300, toMs: 3000 });
   assert.equal(clip.nameWindow([{ fromMs: 0, toMs: 1000, faceX: 0.3, faceY: 0.3, speaker: true }]), null);
+  assert.deepEqual(clip.otherNameWindow(dropped.shots, "left"), null, "the other person's shot is shorter than two seconds");
+  assert.deepEqual(clip.otherNameWindow([...dropped.shots, { fromMs: 9000, toMs: 12000, faceX: 0.7, faceY: 0.3, speaker: false }], "left"), { fromMs: 9000, toMs: 12000 });
+  assert.equal(clip.otherNameWindow([{ fromMs: 0, toMs: 9000, faceX: 0.7, faceY: 0.3, speaker: false }], "any"), null, "without a side nobody is the other");
 });
 
 test("the whole edit: working-copy offset, name line, credit and language", () => {
   const data = clip.buildClip({
-    config: { source: "x.mp4", start: 100, end: 110, name: "Sam Example", credit: "From The Example Show", speaker: "any", words: [{ from: 1, replace: [] }] },
+    config: { source: "x.mp4", start: 100, end: 110, name: "Sam Example", otherName: "Robin Host", credit: "From The Example Show", speaker: "any", words: [{ from: 1, replace: [] }] },
     words: [
       { word: "hello", start: 100.5, end: 101 },
       { word: "uh", start: 101, end: 101.2 },
@@ -124,6 +127,7 @@ test("the whole edit: working-copy offset, name line, credit and language", () =
   assert.deepEqual(data.captions.map((c) => c.text), ["Hello", " world."]);
   assert.deepEqual(data.name, { text: "Sam Example", fromMs: 300, toMs: 5300 });
   assert.equal(data.credit, "From The Example Show");
+  assert.equal(data.otherName, null, "speaker is any, so there is no other person to name");
   assert.equal(data.lang, "en");
 });
 

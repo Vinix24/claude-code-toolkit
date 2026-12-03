@@ -130,7 +130,7 @@ export { calculateScreenDemoMetadata } from "./screen/metadata";
 // Clips: a fragment of a longer video with brand captions, a name line and a credit line
 export { clipSchema, clipDataSchema } from "./model/clip-schema.mjs";
 export { CLIP_FORMAT_NAMES, DEFAULT_CLIP_FORMATS, DEFAULT_END_CARD_SECONDS, CLIP_LINES, CLIP_MAX_ZOOM } from "./model/clip.mjs";
-export { applyCorrections, joinSplitWords, buildSegments, toClipMs, buildShots, dropFlash, clipCaptions, nameWindow, buildClip, faceLine, frameShot } from "./model/clip.mjs";
+export { applyCorrections, joinSplitWords, buildSegments, toClipMs, buildShots, dropFlash, clipCaptions, nameWindow, otherNameWindow, buildClip, faceLine, frameShot } from "./model/clip.mjs";
 export type { ClipConfig, ClipData } from "./model/clip-schema.mjs";
 export type { ClipWord, ClipShot, ClipSegment, ClipFormat, FaceSample } from "./model/clip.mjs";
 export { parseClip, parseClipData } from "./model/validate.mjs";

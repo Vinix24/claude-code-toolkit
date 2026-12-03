@@ -202,6 +202,7 @@ const clips = z
       .optional(),
     nameLine: z.boolean().optional(),
     creditLine: z.boolean().optional(),
+    lineScale: z.number().min(0.6, { error: "clips.lineScale is between 0.6 and 2" }).max(2, { error: "clips.lineScale is between 0.6 and 2" }).optional(),
     endCard: z.boolean().optional(),
     endCardSeconds: z.number().min(1.5).max(8).optional(),
   })

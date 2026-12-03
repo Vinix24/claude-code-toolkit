@@ -68,10 +68,10 @@ A fragment of a longer video with captions, a name line and a credit line. A fol
 - `clipSchema` / `parseClip` (clip.json) and `clipDataSchema` / `parseClipData` (the edit).
 - `joinSplitWords`, `applyCorrections(words, corrections)`, `buildSegments({start, end, cut})`,
   `toClipMs`, `buildShots({cameraCuts, faces, segments, speaker, focus})`, `dropFlash`,
-  `clipCaptions`, `nameWindow`, `buildClip`: the edit, as pure functions in `model/clip.mjs`.
+  `clipCaptions`, `nameWindow`, `otherNameWindow`, `buildClip`: the edit, as pure functions in `model/clip.mjs`.
 - `frameShot(shot, source, format)`: place and size of the source picture for one shot;
   `faceLine(format)`, `CLIP_MAX_ZOOM` (1.12), `CLIP_LINES`.
-- `Clip`, `ClipCompositions` (`clip-9x16`, `clip-4x5`, `clip-16x9`, at the frame rate of the
+- `Clip({ brand, clip, guides?, muted? })`, `ClipCompositions` (`clip-9x16`, `clip-4x5`, `clip-16x9`, at the frame rate of the
   source); `clip/entry.tsx` registers only those, so `clips.mjs` renders them in every project.
 - `cli/faces.swift` finds faces with Apple's Vision framework (macOS only).
 
