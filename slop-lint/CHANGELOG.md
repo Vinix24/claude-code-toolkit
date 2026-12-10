@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.0 (2026-12-10)
+
+- Installable as a Python package: `pip install "slop-lint @ git+https://github.com/Vinix24/claude-code-toolkit@<sha>#subdirectory=slop-lint"`.
+  Module `slop_lint`, console script `slop-lint`. No runtime dependencies. The script stays
+  where it was, so the hook, the skill and existing callers keep working.
+- New public function `toets_tekst(tekst, lagen)`: lints a text in memory, without a file.
+  `toets_bestand` now uses it, so there is one implementation. No change to the CLI, the
+  hook or the skill.
+
 ## 1.0.0 (2026-10-20)
 
 First public version.

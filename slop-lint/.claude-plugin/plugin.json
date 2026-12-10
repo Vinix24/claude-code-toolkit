@@ -1,6 +1,6 @@
 {
   "name": "slop-lint",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Deterministic linter for AI tics in Dutch prose: em-dashes, buzzwords, comma chains and rhetorical frames. Lints every text file Claude writes and hands the findings back so Claude fixes them.",
   "author": {
     "name": "Vinix24"

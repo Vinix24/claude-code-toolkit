@@ -103,6 +103,25 @@ Exit code 1 when something is found, 0 when clean, 2 on a usage error.
 
 A gate at zero stops almost everything at first: on the measured corpus it would have blocked 49 of 60 published posts, and a gate that blocks everything gets switched off. Use `--max-dichtheid N` as a ratchet instead: set it at the current median, and only ever lower it.
 
+## As a Python package
+
+Pin the linter on a commit and call the rules on a text in memory:
+
+```
+pip install "slop-lint @ git+https://github.com/Vinix24/claude-code-toolkit@<sha>#subdirectory=slop-lint"
+```
+
+```python
+from pathlib import Path
+from slop_lint import bouw_lagen, laad_config, toets_tekst
+
+lagen = bouw_lagen(laad_config(Path.cwd()))
+bevindingen = toets_tekst("Een zin \u2014 met een streep.", lagen)
+```
+
+The console script `slop-lint` does the same as `python3 skills/slop-check/scripts/slop_lint.py`.
+Word files need `python-docx`: install the extra with `slop-lint[docx]`.
+
 ## What it does not do
 
 - It matches patterns, not meaning. Every finding is a prompt to look, and Claude is told that a list of equal items or a quote is not a tic.

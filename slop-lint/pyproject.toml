@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "slop-lint"
+version = "1.1.0"
+description = "Deterministic linter for AI tics in Dutch prose: em-dashes, buzzwords, comma chains and rhetorical frames."
+readme = "README.md"
+requires-python = ">=3.9"
+authors = [{ name = "Vinix24" }]
+dependencies = []
+
+[project.optional-dependencies]
+docx = ["python-docx"]
+
+[project.scripts]
+slop-lint = "slop_lint:main"
+
+[tool.setuptools]
+py-modules = ["slop_lint"]
+package-dir = { "" = "skills/slop-check/scripts" }

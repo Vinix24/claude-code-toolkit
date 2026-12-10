@@ -46,7 +46,7 @@ import argparse
 import json
 import re
 import sys
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from fnmatch import fnmatchcase
 from pathlib import Path
 
@@ -437,7 +437,7 @@ def lees_tekst(pad: Path) -> str:
 
 @dataclass
 class Bevinding:
-    pad: Path
+    pad: Path | None
     regelnr: int
     laag: str
     naam: str
@@ -458,15 +458,24 @@ class Uitslag:
         return 1000 * len(self.bevindingen) / self.woorden if self.woorden else 0.0
 
 
-def toets_bestand(pad: Path, lagen: dict[str, dict[str, str]]) -> tuple[list[Bevinding], int]:
-    tekst = lees_tekst(pad)
+def toets_tekst(tekst: str, lagen: dict[str, dict[str, str]], *,
+                markdown: bool = False, email: bool = False,
+                regelnummers: bool = True) -> list[Bevinding]:
+    """Toets een tekst in het geheugen. Dit is de ene implementatie van het meten.
+
+    Puur: geen bestand, geen config, geen uitvoer. `lagen` komt uit `bouw_lagen`.
+    `markdown` en `email` strippen de drager zoals `lees_tekst` dat voor .md en .eml
+    doet; zonder die vlaggen wordt de tekst ongewijzigd getoetst. De bevindingen hebben
+    `pad=None`; `regelnummers=False` zet het regelnummer op 0 (zoals bij .docx)."""
+    if markdown:
+        tekst = _strip_markdown(tekst)
+    elif email:
+        tekst = _strip_email(tekst)
     if not tekst.strip():
-        return [], 0
-    woorden = len(tekst.split())
+        return []
     uit: list[Bevinding] = []
 
-    # Regelnummers zijn alleen zinvol voor de dragers waar ze bestaan.
-    regels = tekst.splitlines() if pad.suffix.lower() in {".md", ".txt", ".eml"} else []
+    regels = tekst.splitlines() if regelnummers else []
 
     for laagnaam, patronen in lagen.items():
         for naam, patroon in patronen.items():
@@ -482,8 +491,18 @@ def toets_bestand(pad: Path, lagen: dict[str, dict[str, str]]) -> tuple[list[Bev
                     regelnr = vooraf + 1
                     if NEGEER_MARKER in regels[min(vooraf, len(regels) - 1)]:
                         continue
-                uit.append(Bevinding(pad, regelnr, laagnaam, naam, fragment[:150]))
-    return uit, woorden
+                uit.append(Bevinding(None, regelnr, laagnaam, naam, fragment[:150]))
+    return uit
+
+
+def toets_bestand(pad: Path, lagen: dict[str, dict[str, str]]) -> tuple[list[Bevinding], int]:
+    tekst = lees_tekst(pad)
+    if not tekst.strip():
+        return [], 0
+    # Regelnummers zijn alleen zinvol voor de dragers waar ze bestaan.
+    bevindingen = toets_tekst(tekst, lagen,
+                              regelnummers=pad.suffix.lower() in {".md", ".txt", ".eml"})
+    return [replace(b, pad=pad) for b in bevindingen], len(tekst.split())
 
 
 def verzamel(paden: list[Path], extensies=EXTENSIES) -> list[Path]:
