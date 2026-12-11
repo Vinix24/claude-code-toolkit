@@ -482,9 +482,12 @@ def toets_tekst(tekst: str, lagen: dict[str, dict[str, str]] | None = None, *,
     CRLF en CR worden LF, zoals `Path.read_text` bij een bestand. Zonder `lagen` gelden de
     standaardlagen. `strikt=True` is voor een harde poort: alleen `standaard_lagen()` (geen
     `lagen` meegeven) en `slop-negeer`-markers tellen niet. Geef hem de ruwe tekst, zonder
-    `markdown` of `email`: die filters laten tekst bewust weg."""
+    `markdown` of `email`: die filters laten tekst bewust weg, dus die combinatie is een
+    ValueError."""
     if strikt and lagen is not None:
         raise ValueError("toets_tekst(strikt=True) gebruikt alleen de standaardlagen; geef geen lagen mee")
+    if strikt and (markdown or email):
+        raise ValueError("toets_tekst(strikt=True) toetst de ruwe tekst; markdown en email laten tekst weg")
     if lagen is None:
         lagen = standaard_lagen()
     tekst = tekst.replace("\r\n", "\n").replace("\r", "\n")

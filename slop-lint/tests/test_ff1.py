@@ -105,3 +105,20 @@ def test_installatietests_zetten_op_elke_subprocess_aanroep_een_timeout():
                  and getattr(n.func.value, "id", "") == "subprocess"]
     assert aanroepen
     assert all(any(k.arg == "timeout" for k in a.keywords) for a in aanroepen)
+
+
+@pytest.mark.parametrize("vlaggen", [{"markdown": True}, {"email": True}, {"markdown": True, "email": True}])
+@pytest.mark.parametrize("tekst", ["", "Een gewone zin.", "`—`", "> —"])
+def test_strikt_weigert_markdown_en_email_filters(tekst, vlaggen):
+    with pytest.raises(ValueError):
+        sl.toets_tekst(tekst, strikt=True, **vlaggen)
+
+
+@pytest.mark.parametrize("tekst", ["`—`", "> —"])
+def test_strikt_zonder_filters_vindt_de_em_dash_in_de_ruwe_tekst(tekst):
+    assert any(b.naam for b in sl.toets_tekst(tekst, strikt=True))
+
+
+def test_zonder_strikt_werken_markdown_en_email_ongewijzigd():
+    assert sl.toets_tekst("`—`", markdown=True) == []
+    assert sl.toets_tekst("> —", email=True) == []

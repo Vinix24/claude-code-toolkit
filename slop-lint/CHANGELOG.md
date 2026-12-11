@@ -8,7 +8,8 @@
 - New public function `toets_tekst(tekst, lagen)`: lints a text in memory, without a file.
   `toets_bestand` now uses it, so there is one implementation. No change to the CLI, the
   hook or the skill.
-- `toets_tekst(tekst, strikt=True)` for a hard gate: built-in layers only, markers ignored.
+- `toets_tekst(tekst, strikt=True)` for a hard gate: built-in layers only, markers ignored. Combined with `markdown=True` or `email=True` it raises a
+  `ValueError`, because those filters leave text out.
   CRLF and CR are normalised to LF. A `.docx` without `python-docx` fails loudly (exit code 2).
 
 ## 1.0.0 (2026-10-20)

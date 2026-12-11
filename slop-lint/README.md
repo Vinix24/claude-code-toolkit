@@ -127,7 +127,7 @@ from slop_lint import toets_tekst
 bevindingen = toets_tekst(tekst, strikt=True)  # standaard_lagen(), markers negeren
 ```
 
-Pass a gate the raw text, without `markdown=True` or `email=True`: those filters leave text out on purpose. A `.docx` without `python-docx` fails loudly (exit code 2).
+Pass a gate the raw text. `strikt=True` with `markdown=True` or `email=True` raises a `ValueError`: those filters leave text out on purpose, and a hard gate must not see less. A `.docx` without `python-docx` fails loudly (exit code 2).
 
 The console script `slop-lint` does the same as `python3 skills/slop-check/scripts/slop_lint.py`.
 Word files need `python-docx`: install the extra with `slop-lint[docx]`.

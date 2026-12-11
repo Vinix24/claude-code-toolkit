@@ -1,0 +1,16 @@
+README.md
+pyproject.toml
+skills/slop-check/scripts/slop_lint.py
+skills/slop-check/scripts/slop_lint.egg-info/PKG-INFO
+skills/slop-check/scripts/slop_lint.egg-info/SOURCES.txt
+skills/slop-check/scripts/slop_lint.egg-info/dependency_links.txt
+skills/slop-check/scripts/slop_lint.egg-info/entry_points.txt
+skills/slop-check/scripts/slop_lint.egg-info/requires.txt
+skills/slop-check/scripts/slop_lint.egg-info/top_level.txt
+tests/test_config.py
+tests/test_ff1.py
+tests/test_hook.py
+tests/test_installatie.py
+tests/test_package.py
+tests/test_slop_lint.py
+tests/test_toets_tekst.py
