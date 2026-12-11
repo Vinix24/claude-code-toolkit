@@ -1,6 +1,6 @@
 ---
 name: slop-check
-description: Controleert Nederlandse tekst op AI-tics en schrijfslop met een deterministische linter, dus zonder model-oordeel. Vangt em-dashes, buzzwords, AI-openers, kommaketens (", en", ", maar") en retorische frames als "niet X maar Y". Gebruik wanneer de gebruiker vraagt een tekst te checken op slop of AI-tics, "lint deze tekst", "haal de AI-tics eruit", "klinkt dit als AI", of na het schrijven van een langere Nederlandse tekst (blog, mail, offerte, rapport) als er geen slop-lint-hook actief is.
+description: Controleert Nederlandse tekst op AI-tics en schrijfslop met een deterministische linter, dus zonder model-oordeel. Vangt em-dashes, buzzwords, AI-openers, kommaketens (", en" en zinnen met drie of meer komma's) en retorische frames als "niet X maar Y". Gebruik wanneer de gebruiker vraagt een tekst te checken op slop of AI-tics, "lint deze tekst", "haal de AI-tics eruit", "klinkt dit als AI", of na het schrijven van een langere Nederlandse tekst (blog, mail, offerte, rapport) als er geen slop-lint-hook actief is.
 argument-hint: "[bestand of map] [--uit REGEL]"
 ---
 
@@ -26,7 +26,7 @@ python3 "${CLAUDE_SKILL_DIR}/scripts/slop_lint.py" --regels <pad> [<pad> ...]
 
 - Exitcode 0 is schoon, 1 betekent treffers, 2 is een gebruiksfout.
 - Bestanden onder 40 woorden slaat hij over. Voor een kort fragment: `--min-woorden 0`.
-- Eén regel uitzetten voor deze run: `--uit komma-maar`. Meerdere keren mag.
+- Eén regel uitzetten voor deze run: `--uit komma-dan`. Meerdere keren mag.
 
 ## 3. Beoordeel elke treffer
 
@@ -44,7 +44,7 @@ Zeg per treffer of het een tic is, met de reden in een halve zin.
 |---|---|
 | `em-dash` | Een punt, een komma of een dubbele punt |
 | `komma-en` | Komma weg. Is de eerste helft geen zin, dan een punt |
-| Drie of meer komma's in een zin | Opsplitsen in korte zinnen |
+| `kommaketen` | Opsplitsen in korte zinnen. Een komma voor maar, want of dus tussen twee hoofdzinnen mag blijven |
 | `niet-X-maar-Y`, `geen-X-maar-Y` | Schrijf de Y, laat de X weg |
 | `buzzword` | Een getal of een concreet voorbeeld, anders schrappen |
 | `ai-opener`, `ai-overgang` | Schrappen en direct de kern in |

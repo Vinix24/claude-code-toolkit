@@ -12,15 +12,17 @@ A hook is. Claude Code runs it after every `Write` and `Edit`, whatever the mode
 
 ## What it catches
 
-25 rules in three layers, measured on over 300,000 words of real prose rather than taken from a list.
+23 rules in three layers, measured on over 300,000 words of real prose rather than taken from a list.
 
 | Layer | Rules | Example it flags |
 |---|---|---|
 | `lexicaal` (word list) | `buzzword`, `ai-opener`, `ai-overgang`, `eerlijk-tic`, `caveat`, `is-echt-calque`, `em-dash` | "Een revolutionair systeem — echt waar." |
-| `structuur` (comma chains) | `komma-en`, `komma-maar`, `komma-dan`, `komma-dus`, `komma-want` | "Ik heb het nagekeken, en het klopt deels." |
+| `structuur` (comma chains) | `komma-en`, `komma-dan`, `kommaketen` | "Ik heb het nagekeken, en het klopt deels." |
 | `frames` (rhetorical skeletons) | `niet-X-maar-Y`, `geen-X-maar-Y`, `drieslag`, `drieslag-met-en`, `niet-alleen-maar-ook`, `not-just-X` and seven more | "De aanpak is sneller, beter, slimmer." |
 
-The measurement behind the layers: the word list is nearly a solved problem (five buzzwords in 310,000 words), while the comma structure accounts for most of the volume (1,219 times `, en`). A list of equal items ("A, B, C, en D") does not count as `komma-en`.
+The measurement behind the layers: the word list is nearly a solved problem (five buzzwords in 310,000 words), while the comma structure accounts for most of the volume (1,219 times `, en` and 1,284 sentences with three or more commas). A list of equal items ("A, B, C, en D") does not count as `komma-en`.
+
+A comma before *maar*, *want* or *dus* between two main clauses is correct Dutch ("De meting klopt, maar de steekproef is klein.") and is not flagged. The tic is the chain: `kommaketen` flags a sentence with three or more commas that join clauses. Commas between the items of a list do not count, so "voorbeelden, cijfers, tabellen, grafieken en bewijs" is clean. Likewise `niet-X-maar-Y` and `geen-X-maar-Y` only catch the corrective frame, a form of *zijn*, *gaan*, *zitten*, *draaien* or *worden* followed by *niet* or *geen* and then *maar* ("Het gaat niet om snelheid, maar om controle."), not an ordinary contrast ("Ik heb het niet getest, maar de leverancier noemt het.").
 
 ## Install
 
@@ -68,7 +70,7 @@ Lists replace each other; `rules` and `profiles` are merged per name. A bad valu
 | `include` | `["*"]` | Globs for the files the hook lints, relative to the project folder (the folder that holds `.claude/`). `*` also matches across folders |
 | `exclude` | `[]` | Globs the hook skips, on top of the built-in `node_modules`, `.git`, `dist`, `build`, `.venv`, `vendor` and `.claude` |
 | `extensions` | `[".docx", ".eml", ".md", ".txt"]` | File types that are linted |
-| `disable` | `[]` | Rule names to switch off, for example `["komma-maar"]` |
+| `disable` | `[]` | Rule names to switch off, for example `["komma-dan"]` |
 | `rules` | `{}` | Your own rules: `{"naam": "regex"}` or `{"naam": {"pattern": "regex", "layer": "frames"}}`. Without a layer they land in `eigen`. A rule with a built-in name replaces that rule |
 | `min_words` | `40` | Files with fewer words are skipped |
 | `max_density` | `null` | Report only above this many findings per 1,000 words. `null` reports every finding |
@@ -80,13 +82,15 @@ An example for a content repository:
 {
   "include": ["Content/*", "docs/*"],
   "exclude": ["Content/archief/*"],
-  "disable": ["komma-maar"],
+  "disable": ["komma-dan"],
   "rules": {"kortom": "\\bkortom\\b"},
   "profiles": {"blog": ["Content/blog"]}
 }
 ```
 
 To switch the hook off for one shell: `CLAUDE_SLOP_LINT=off`. To switch it off everywhere: `/plugin disable slop-lint@claude-code-toolkit`.
+
+Up to 1.1.0 the rules `komma-maar`, `komma-want` and `komma-dus` flagged every comma before those words. To keep that stricter check, add them as your own rules: `"rules": {"komma-maar": {"pattern": ",\\s+maar\\b", "layer": "structuur"}}`.
 
 To keep a single line, put `slop-negeer:` with a reason on it: `"Sneller, beter, slimmer." slop-negeer: citaat uit de brochure`.
 
@@ -95,7 +99,7 @@ To keep a single line, put `slop-negeer:` with a reason on it: `"Sneller, beter,
 ```
 python3 skills/slop-check/scripts/slop_lint.py tekst.md           # files or folders
 python3 skills/slop-check/scripts/slop_lint.py --profiel blog     # a profile from the config
-python3 skills/slop-check/scripts/slop_lint.py --uit komma-maar   # switch a rule off for this run
+python3 skills/slop-check/scripts/slop_lint.py --uit komma-dan    # switch a rule off for this run
 python3 skills/slop-check/scripts/slop_lint.py --laag structuur   # one layer only
 ```
 

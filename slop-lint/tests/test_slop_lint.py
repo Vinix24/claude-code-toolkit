@@ -42,14 +42,91 @@ def test_en_zonder_komma_is_schoon():
     assert "komma-en" not in treffers("Ik heb het nagekeken en het klopt deels.")
 
 
-@pytest.mark.parametrize("zin,naam", [
-    ("Het kan, maar het kost tijd.", "komma-maar"),
-    ("Werkt het niet, dan bel je mij.", "komma-dan"),
-    ("Het is laat, dus ik stop.", "komma-dus"),
-    ("Ik stop nu, want het is laat.", "komma-want"),
+def test_komma_dan_wordt_gevangen():
+    assert "komma-dan" in treffers("Werkt het niet, dan bel je mij.", "structuur")
+
+
+def namen(tekst: str) -> list[str]:
+    """Namen van de bevindingen van `toets_tekst` met de standaardlagen, dus
+    inclusief de nafilters (opsomming, zinskomma's) die `treffers` overslaat."""
+    return [b.naam for b in sl.toets_tekst(tekst)]
+
+
+# ---------------------------------------------------------------------------
+# Verbindingswoorden: een komma voor maar, want of dus is gewoon Nederlands
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("naam", ["komma-maar", "komma-want", "komma-dus"])
+def test_komma_voor_maar_want_dus_is_geen_regel_meer(naam):
+    assert all(naam not in patronen for patronen in sl.LAGEN.values())
+
+
+@pytest.mark.parametrize("zin", [
+    "Ik bouwde het zelf, want niemand anders deed het.",
+    "De meting klopt, maar de steekproef is klein.",
+    "Het draaide drie weken, dus ik weet hoe het zich gedraagt.",
+    "Ik heb het niet getest, maar de leverancier noemt het in zijn documentatie.",
+    "Er was geen tijd voor een tweede run, maar de eerste gaf al genoeg.",
 ])
-def test_overige_kommaketens(zin, naam):
-    assert naam in treffers(zin, "structuur")
+def test_gewone_zin_met_verbindingswoord_levert_niets(zin):
+    assert namen(zin) == []
+
+
+# ---------------------------------------------------------------------------
+# Kommaketen: drie of meer komma's in een zin die geen opsomming is
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("zin", [
+    "Ik heb het nagekeken, en het klopt deels, maar er zit een aanname in, "
+    "waardoor het bedrag kan verschuiven.",
+    "Ik stopte, want het liep vast, maar de log was leeg, dus ik begon opnieuw.",
+    "Ik heb het nagekeken, en het klopt, en dat is fijn, en dus stop ik.",
+    "Het werkte, de tests waren groen, de klant was blij, ik ging naar huis.",
+])
+def test_kommaketen_wordt_gevangen(zin):
+    assert namen(zin).count("kommaketen") == 1
+
+
+@pytest.mark.parametrize("zin", [
+    "Ik gebruik voorbeelden, cijfers, tabellen en bewijs.",
+    "Een goede blog heeft voorbeelden, cijfers, tabellen, grafieken en bewijs.",
+    "Het overzicht toont hoeveel dispatches verwerkt, hoeveel afgewezen, "
+    "welke gates getriggerd, en wat de kosten waren.",
+    "Een losse prompt kan niet bij je CRM, je boekhouding, je planning of je inbox.",
+    "Elke actie laat een spoor achter: wat is gevraagd, welk model heeft het "
+    "opgepakt, wat kwam eruit, wie keek ernaar.",
+    "Bij mij geldt een vaste volgorde: tests groen, dan committen, dan pushen, "
+    "en pas daarna de rest.",
+    "Vergelijk het met een freelancer die elke ochtend binnenkomt, niet weet wat "
+    "het bedrijf doet, geen toegang heeft tot de systemen, en alles weer vergeet.",
+    "Ik koos een model (Claude, ChatGPT, Gemini of Mistral) en begon.",
+])
+def test_opsomming_is_geen_kommaketen(zin):
+    assert "kommaketen" not in namen(zin)
+
+
+def test_decimale_komma_telt_niet():
+    assert "kommaketen" not in namen("De lat staat op 12,7, de mediaan op 9,4 en de p25 op 6,1.")
+
+
+def test_zin_met_drie_kommas_over_drie_zinnen_is_geen_keten():
+    assert "kommaketen" not in namen("Ik kwam, zag het. Hij bleef, wachtte. Zij ging, en klaar.")
+
+
+def test_kommaketen_over_een_afgebroken_regel_krijgt_het_regelnummer_van_de_zin():
+    tekst = ("Eerste alinea.\n\nIk stopte, want het liep vast,\n"
+             "maar de log was leeg, dus ik begon opnieuw.\n")
+    assert [(b.naam, b.regelnr) for b in sl.toets_tekst(tekst)] == [("kommaketen", 3)]
+
+
+def test_lijstpunten_worden_geen_zin():
+    tekst = "- snel, goedkoop\n- groot, zwaar\n- licht, duur\n- oud, nieuw\n"
+    assert "kommaketen" not in namen(tekst)
+
+
+def test_kommaketen_respecteert_de_negeer_marker():
+    zin = "Ik stopte, want het liep vast, maar de log was leeg, dus ik begon opnieuw."
+    assert namen(zin + " slop-negeer: citaat") == []
 
 
 # ---------------------------------------------------------------------------
@@ -116,6 +193,30 @@ def test_gewone_engelse_ontkenning_is_schoon():
 
 def test_niet_x_maar_y():
     assert "niet-X-maar-Y" in treffers("Het is niet de techniek maar de governance.")
+
+
+@pytest.mark.parametrize("zin,naam", [
+    ("Het is niet de tool, maar de werkwijze.", "niet-X-maar-Y"),
+    ("Het gaat niet om snelheid, maar om controle.", "niet-X-maar-Y"),
+    ("De winst zit niet in het model, maar in de afspraken.", "niet-X-maar-Y"),
+    ("Het draait niet om de prompt maar om de context.", "niet-X-maar-Y"),
+    ("Dit is geen bug maar een keuze.", "geen-X-maar-Y"),
+    ("Het wordt geen project, maar een vaste afspraak.", "geen-X-maar-Y"),
+])
+def test_corrigerend_frame_wordt_gevangen(zin, naam):
+    assert naam in namen(zin)
+
+
+@pytest.mark.parametrize("zin", [
+    "Ik heb het niet getest, maar de leverancier noemt het in zijn documentatie.",
+    "Er was geen tijd voor een tweede run, maar de eerste gaf al genoeg.",
+    "Het is nog niet af, maar we leveren het toch.",
+    "Ik heb geen bezwaar, maar wel een vraag.",
+])
+def test_gewone_tegenstelling_is_geen_corrigerend_frame(zin):
+    gevonden = namen(zin)
+    assert "niet-X-maar-Y" not in gevonden
+    assert "geen-X-maar-Y" not in gevonden
 
 
 # ---------------------------------------------------------------------------

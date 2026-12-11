@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.0 (2026-12-11)
+
+Less strict on connecting words. Writers who followed the old rules also chopped up correct Dutch sentences, and their prose turned staccato.
+
+- Removed `komma-maar`, `komma-want` and `komma-dus`. A comma before *maar*, *want* or *dus* between two main clauses is correct Dutch. A config or `--uit` that still names one of them now gets a message on stderr that the rule does not exist; remove the name, or add the rule back as your own (see the README).
+- New rule `kommaketen` in `structuur`: a sentence with three or more commas that join clauses. Commas between the items of a list do not count, nor do commas inside parentheses or in a number like `12,7`. One finding per sentence, on the line where the sentence starts.
+- `niet-X-maar-Y` and `geen-X-maar-Y` only catch the corrective frame: a form of *zijn*, *gaan*, *zitten*, *draaien* or *worden*, then *niet* or *geen*, then *maar* within about 50 characters. "Ik heb het niet getest, maar ..." and "Er was geen tijd, maar ..." are no longer flagged.
+- `komma-en` and `komma-dan` are unchanged.
+
 ## 1.1.0 (2026-12-10)
 
 - Installable as a Python package: `pip install "slop-lint @ git+https://github.com/Vinix24/claude-code-toolkit@<sha>#subdirectory=slop-lint"`.
