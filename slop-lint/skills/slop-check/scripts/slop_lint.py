@@ -396,11 +396,17 @@ def _strip_email(raw: str) -> str:
     return "\n".join(regels)
 
 
+class DocxParserOntbreekt(RuntimeError):
+    """`python-docx` ontbreekt: een .docx lezen kan dan niet, en stil leeg is geen antwoord."""
+
+
 def _lees_docx(pad: Path) -> str:
     try:
         import docx  # noqa: PLC0415
     except ImportError:
-        return ""
+        raise DocxParserOntbreekt(
+            f"{pad.name}: python-docx is niet geinstalleerd; installeer `slop-lint[docx]` "
+            "of haal .docx uit de extensies") from None
     # Breed vangen is hier een meting, geen reflex. Een run over 927 echte
     # Word-bestanden viel twee keer om op twee VERSCHILLENDE klassen: een
     # bestand dat geen zip is, en een zip met stukke XML erin. Een onleesbaar
@@ -458,15 +464,30 @@ class Uitslag:
         return 1000 * len(self.bevindingen) / self.woorden if self.woorden else 0.0
 
 
-def toets_tekst(tekst: str, lagen: dict[str, dict[str, str]], *,
+def standaard_lagen() -> dict[str, dict[str, str]]:
+    """Alleen de ingebouwde lagen: geen gebruikersbestand, geen projectbestand, geen cwd."""
+    return bouw_lagen(Config(waarden=json.loads(json.dumps(DEFAULTS)), wortel=Path(".")))
+
+
+def toets_tekst(tekst: str, lagen: dict[str, dict[str, str]] | None = None, *,
                 markdown: bool = False, email: bool = False,
-                regelnummers: bool = True) -> list[Bevinding]:
+                regelnummers: bool = True, strikt: bool = False) -> list[Bevinding]:
     """Toets een tekst in het geheugen. Dit is de ene implementatie van het meten.
 
     Puur: geen bestand, geen config, geen uitvoer. `lagen` komt uit `bouw_lagen`.
     `markdown` en `email` strippen de drager zoals `lees_tekst` dat voor .md en .eml
     doet; zonder die vlaggen wordt de tekst ongewijzigd getoetst. De bevindingen hebben
-    `pad=None`; `regelnummers=False` zet het regelnummer op 0 (zoals bij .docx)."""
+    `pad=None`; `regelnummers=False` zet het regelnummer op 0 (zoals bij .docx).
+
+    CRLF en CR worden LF, zoals `Path.read_text` bij een bestand. Zonder `lagen` gelden de
+    standaardlagen. `strikt=True` is voor een harde poort: alleen `standaard_lagen()` (geen
+    `lagen` meegeven) en `slop-negeer`-markers tellen niet. Geef hem de ruwe tekst, zonder
+    `markdown` of `email`: die filters laten tekst bewust weg."""
+    if strikt and lagen is not None:
+        raise ValueError("toets_tekst(strikt=True) gebruikt alleen de standaardlagen; geef geen lagen mee")
+    if lagen is None:
+        lagen = standaard_lagen()
+    tekst = tekst.replace("\r\n", "\n").replace("\r", "\n")
     if markdown:
         tekst = _strip_markdown(tekst)
     elif email:
@@ -481,7 +502,7 @@ def toets_tekst(tekst: str, lagen: dict[str, dict[str, str]], *,
         for naam, patroon in patronen.items():
             for m in re.finditer(patroon, tekst, re.I):
                 fragment = tekst[max(0, m.start() - 45):m.end() + 45].replace("\n", " ").strip()
-                if NEGEER_MARKER in fragment:
+                if not strikt and NEGEER_MARKER in fragment:
                     continue
                 if naam == "komma-en" and _is_opsomming(fragment):
                     continue
@@ -489,7 +510,7 @@ def toets_tekst(tekst: str, lagen: dict[str, dict[str, str]], *,
                 if regels:
                     vooraf = tekst[:m.start()].count("\n")
                     regelnr = vooraf + 1
-                    if NEGEER_MARKER in regels[min(vooraf, len(regels) - 1)]:
+                    if not strikt and NEGEER_MARKER in regels[min(vooraf, len(regels) - 1)]:
                         continue
                 uit.append(Bevinding(None, regelnr, laagnaam, naam, fragment[:150]))
     return uit
@@ -567,7 +588,7 @@ def rapport(res: Uitslag, lagen: dict[str, dict[str, str]], *, regels: bool,
     if res.bevindingen and regels and not stil:
         uit += ["", "Per treffer:"]
         for b in sorted(res.bevindingen, key=lambda x: (str(x.pad), x.regelnr)):
-            pad = _toon(b.pad, relatief_aan)
+            pad = _toon(b.pad, relatief_aan) if b.pad is not None else "(tekst)"
             uit.append(f"  {pad}:{b.regelnr}" if b.regelnr else f"  {pad}")
             uit.append(f"      {b.naam}: ...{b.fragment}...")
     elif res.per_bestand and not stil:
@@ -632,7 +653,11 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     min_woorden = args.min_woorden if args.min_woorden is not None else cfg["min_words"]
-    res = scan(verzamel(wortels, cfg["extensions"]), lagen, min_woorden)
+    try:
+        res = scan(verzamel(wortels, cfg["extensions"]), lagen, min_woorden)
+    except DocxParserOntbreekt as fout:
+        print(f"slop-lint: {fout}", file=sys.stderr)
+        return 2
     toon_regels = args.regels if args.regels is not None else (res.bestanden <= 5)
     print(rapport(res, lagen, regels=toon_regels, top=args.top, stil=args.stil, relatief_aan=cwd))
 

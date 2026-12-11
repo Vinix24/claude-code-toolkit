@@ -206,6 +206,7 @@ def test_reply_keten_wordt_afgekapt():
 
 def test_onleesbare_docx_geeft_lege_tekst_geen_crash(tmp_path):
     """Twee soorten kapot, allebei echt voorgekomen in het corpus."""
+    pytest.importorskip("docx")
     geen_zip = tmp_path / "geenzip.docx"
     geen_zip.write_bytes(b"dit is geen zip")
     assert sl._lees_docx(geen_zip) == ""
@@ -238,7 +239,10 @@ def test_elke_extensie_heeft_een_lezer(tmp_path):
     for ext in sl.EXTENSIES:
         pad = tmp_path / f"x{ext}"
         pad.write_bytes(b"") if ext == ".docx" else pad.write_text("tekst", encoding="utf-8")
-        sl.lees_tekst(pad)  # mag niet crashen
+        try:
+            sl.lees_tekst(pad)  # mag niet crashen
+        except sl.DocxParserOntbreekt:
+            assert ext == ".docx"  # een ontbrekende parser is een luide, benoemde fout
 
 
 def test_vendor_mappen_worden_overgeslagen(tmp_path):

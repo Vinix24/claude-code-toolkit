@@ -15,6 +15,9 @@ from conftest import LINTER, PAKKET
 
 pytestmark = pytest.mark.installatie
 
+INSTALLATIE_TIMEOUT = 300
+AANROEP_TIMEOUT = 60
+
 
 @pytest.fixture(scope="module")
 def verse_venv(tmp_path_factory):
@@ -28,7 +31,7 @@ def verse_venv(tmp_path_factory):
     python = bin_ / "python"
     gelukt = subprocess.run([str(python), "-m", "pip", "install", "-q", "--no-input",
                              "--disable-pip-version-check", str(bron)],
-                            capture_output=True, text=True)
+                            capture_output=True, text=True, timeout=INSTALLATIE_TIMEOUT)
     assert gelukt.returncode == 0, gelukt.stderr
     return python, bin_ / "slop-lint"
 
@@ -39,7 +42,7 @@ def test_installatie_geeft_importeerbare_module_met_toets_tekst(verse_venv, tmp_
             "l = slop_lint.bouw_lagen(slop_lint.laad_config(__import__('pathlib').Path('.'))); "
             "print(len(slop_lint.toets_tekst('Een zin \\u2014 met streep.', l)))")
     uit = subprocess.run([str(python), "-I", "-c", code], capture_output=True, text=True,
-                         cwd=str(tmp_path))
+                         cwd=str(tmp_path), timeout=AANROEP_TIMEOUT)
     assert uit.returncode == 0, uit.stderr
     assert int(uit.stdout.strip()) >= 1
 
@@ -53,7 +56,7 @@ def test_console_script_geeft_dezelfde_exitcode_als_het_script(verse_venv, tmp_p
     pad = tmp_path / "tekst.txt"
     pad.write_text(tekst, encoding="utf-8")
     via_console = subprocess.run([str(console), str(pad)], capture_output=True, text=True,
-                                 cwd=str(tmp_path))
+                                 cwd=str(tmp_path), timeout=AANROEP_TIMEOUT)
     via_script = subprocess.run([sys.executable, str(LINTER), str(pad)], capture_output=True,
-                                text=True, cwd=str(tmp_path))
+                                text=True, cwd=str(tmp_path), timeout=AANROEP_TIMEOUT)
     assert via_console.returncode == via_script.returncode == verwacht

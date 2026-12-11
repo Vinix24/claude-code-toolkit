@@ -119,6 +119,16 @@ lagen = bouw_lagen(laad_config(Path.cwd()))
 bevindingen = toets_tekst("Een zin \u2014 met een streep.", lagen)
 ```
 
+That form reads the user and project config of the machine it runs on, and honours `slop-negeer` markers in the text. Use it for advice. As a hard gate, use the strict form: only the built-in layers, no config files whatever the working directory or `HOME`, and markers in the text are ignored:
+
+```python
+from slop_lint import toets_tekst
+
+bevindingen = toets_tekst(tekst, strikt=True)  # standaard_lagen(), markers negeren
+```
+
+Pass a gate the raw text, without `markdown=True` or `email=True`: those filters leave text out on purpose. A `.docx` without `python-docx` fails loudly (exit code 2).
+
 The console script `slop-lint` does the same as `python3 skills/slop-check/scripts/slop_lint.py`.
 Word files need `python-docx`: install the extra with `slop-lint[docx]`.
 
@@ -133,6 +143,9 @@ Word files need `python-docx`: install the extra with `slop-lint[docx]`.
 ```
 cd slop-lint
 python3 -m pytest -q
+python3 -m pytest -q -m 'not installatie'   # offline: skips the tests that pip install into a fresh venv
 ```
+
+The `installatie` tests need a package index (or a wheelhouse) for `setuptools>=64`; each subprocess call has a timeout.
 
 Each rule is tested with a sentence it must catch and a close sentence it must not. The hook is tested end to end through `run.sh`, with an isolated `HOME`.
