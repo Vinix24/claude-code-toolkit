@@ -58,7 +58,10 @@ def verwerk(invoer: dict) -> dict | None:
         return None
 
     lagen = sl.bouw_lagen(cfg)
-    res = sl.scan([pad], lagen, cfg["min_words"])
+    try:
+        res = sl.scan([pad], lagen, cfg["min_words"])
+    except sl.DocxParserOntbreekt:
+        return None
     if not sl.boven_de_lat(res, cfg["max_density"]):
         return None
 

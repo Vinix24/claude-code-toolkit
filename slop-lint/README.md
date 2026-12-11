@@ -103,6 +103,35 @@ Exit code 1 when something is found, 0 when clean, 2 on a usage error.
 
 A gate at zero stops almost everything at first: on the measured corpus it would have blocked 49 of 60 published posts, and a gate that blocks everything gets switched off. Use `--max-dichtheid N` as a ratchet instead: set it at the current median, and only ever lower it.
 
+## As a Python package
+
+Pin the linter on a commit and call the rules on a text in memory:
+
+```
+pip install "slop-lint @ git+https://github.com/Vinix24/claude-code-toolkit@<sha>#subdirectory=slop-lint"
+```
+
+```python
+from pathlib import Path
+from slop_lint import bouw_lagen, laad_config, toets_tekst
+
+lagen = bouw_lagen(laad_config(Path.cwd()))
+bevindingen = toets_tekst("Een zin \u2014 met een streep.", lagen)
+```
+
+That form reads the user and project config of the machine it runs on, and honours `slop-negeer` markers in the text. Use it for advice. As a hard gate, use the strict form: only the built-in layers, no config files whatever the working directory or `HOME`, and markers in the text are ignored:
+
+```python
+from slop_lint import toets_tekst
+
+bevindingen = toets_tekst(tekst, strikt=True)  # standaard_lagen(), markers negeren
+```
+
+Pass a gate the raw text. `strikt=True` with `markdown=True` or `email=True` raises a `ValueError`: those filters leave text out on purpose, and a hard gate must not see less. A `.docx` without `python-docx` fails loudly (exit code 2).
+
+The console script `slop-lint` does the same as `python3 skills/slop-check/scripts/slop_lint.py`.
+Word files need `python-docx`: install the extra with `slop-lint[docx]`.
+
 ## What it does not do
 
 - It matches patterns, not meaning. Every finding is a prompt to look, and Claude is told that a list of equal items or a quote is not a tic.
@@ -114,6 +143,9 @@ A gate at zero stops almost everything at first: on the measured corpus it would
 ```
 cd slop-lint
 python3 -m pytest -q
+python3 -m pytest -q -m 'not installatie'   # offline: skips the tests that pip install into a fresh venv
 ```
+
+The `installatie` tests need a package index (or a wheelhouse) for `setuptools>=64`; each subprocess call has a timeout.
 
 Each rule is tested with a sentence it must catch and a close sentence it must not. The hook is tested end to end through `run.sh`, with an isolated `HOME`.
