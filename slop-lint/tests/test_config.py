@@ -16,12 +16,12 @@ def test_zonder_bestanden_gelden_de_defaults(tmp_path):
 
 
 def test_project_wint_van_gebruiker_per_sleutel(tmp_path, lege_home):
-    schrijf_config(lege_home, {"min_words": 10, "disable": ["komma-maar"]})
+    schrijf_config(lege_home, {"min_words": 10, "disable": ["komma-dan"]})
     project = tmp_path / "project"
     schrijf_config(project, {"min_words": 20})
     cfg = sl.laad_config(project)
     assert cfg["min_words"] == 20
-    assert cfg["disable"] == ["komma-maar"]
+    assert cfg["disable"] == ["komma-dan"]
 
 
 def test_rules_en_profiles_worden_per_naam_samengevoegd(tmp_path, lege_home):
@@ -98,9 +98,9 @@ def test_eigen_regel_met_ingebouwde_naam_vervangt_in_dezelfde_laag(tmp_path):
 
 
 def test_regel_uitzetten_haalt_hem_uit_de_laag(tmp_path):
-    schrijf_config(tmp_path, {"disable": ["komma-maar"]})
+    schrijf_config(tmp_path, {"disable": ["komma-dan"]})
     lagen = sl.bouw_lagen(sl.laad_config(tmp_path))
-    assert "komma-maar" not in lagen["structuur"]
+    assert "komma-dan" not in lagen["structuur"]
     assert "komma-en" in lagen["structuur"]
 
 
@@ -125,18 +125,18 @@ def test_include_en_exclude_gelden_vanaf_de_projectmap(tmp_path):
 
 def _tic_bestand(map_):
     pad = map_ / "tekst.md"
-    pad.write_text("Het kan, maar het kost tijd. " + VULLING, encoding="utf-8")
+    pad.write_text("Ik heb het nagekeken, en het klopt. " + VULLING, encoding="utf-8")
     return pad
 
 
 def test_cli_uit_zet_een_regel_uit(tmp_path):
     pad = _tic_bestand(tmp_path)
     assert draai_cli([str(pad)], tmp_path).returncode == 1
-    assert draai_cli(["--uit", "komma-maar", str(pad)], tmp_path).returncode == 0
+    assert draai_cli(["--uit", "komma-en", str(pad)], tmp_path).returncode == 0
 
 
 def test_cli_leest_disable_uit_het_project(tmp_path):
-    schrijf_config(tmp_path, {"disable": ["komma-maar"]})
+    schrijf_config(tmp_path, {"disable": ["komma-en"]})
     pad = _tic_bestand(tmp_path)
     assert draai_cli([str(pad)], tmp_path).returncode == 0
 
@@ -173,3 +173,12 @@ def test_cli_meldt_configfouten_op_stderr(tmp_path):
 
 def test_defaults_zijn_geldige_json():
     assert json.loads(json.dumps(sl.DEFAULTS)) == sl.DEFAULTS
+
+
+def test_oude_strenge_regel_kan_terug_als_eigen_regel(tmp_path):
+    """De README wijst deze weg aan voor wie komma-maar uit 1.1.0 terug wil."""
+    schrijf_config(tmp_path, {"rules": {"komma-maar": {"pattern": ",\\s+maar\\b", "layer": "structuur"}}})
+    pad = tmp_path / "tekst.md"
+    pad.write_text("De meting klopt, maar de steekproef is klein. " + VULLING, encoding="utf-8")
+    assert "komma-maar" in sl.bouw_lagen(sl.laad_config(tmp_path))["structuur"]
+    assert draai_cli([str(pad)], tmp_path).returncode == 1

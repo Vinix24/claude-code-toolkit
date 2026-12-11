@@ -10,7 +10,7 @@ import slop_lint
 from slop_lint import bouw_lagen, laad_config, toets_bestand, toets_tekst
 
 TEKSTEN = {
-    ".txt": "Het kan, maar het kost tijd. Dit is sneller, beter, slimmer dan ooit. " + "vulling " * 50,
+    ".txt": "Het kan, en het kost tijd. Dit is sneller, beter, slimmer dan ooit. " + "vulling " * 50,
     ".md": "# Kop met een game-changer\n\nHet **kan**, maar het kost tijd.\n\n> een citaat, maar zonder tic\n\n"
            "```\ncode, maar geen proza\n```\n\nEen [link](https://example.nl) en meer tekst. " + "vulling " * 50,
     ".eml": "Onderwerp: test\n\nHet kan, maar het kost tijd. Revolutionair is het woord. " + "vulling " * 50,

@@ -58,12 +58,12 @@ def test_skill_map_is_op_zichzelf_bruikbaar():
 
 def test_min_woorden_nul_lint_ook_een_kort_fragment(tmp_path):
     pad = tmp_path / "kort.md"
-    pad.write_text("Het kan, maar het kost tijd.", encoding="utf-8")
+    pad.write_text("Ik heb het nagekeken, en het klopt.", encoding="utf-8")
     assert draai_cli([str(pad)], tmp_path).returncode == 0
     assert draai_cli(["--min-woorden", "0", str(pad)], tmp_path).returncode == 1
 
 
 def test_lang_fragment_haalt_de_standaardgrens(tmp_path):
     pad = tmp_path / "lang.md"
-    pad.write_text("Het kan, maar het kost tijd. " + VULLING, encoding="utf-8")
+    pad.write_text("Ik heb het nagekeken, en het klopt. " + VULLING, encoding="utf-8")
     assert draai_cli([str(pad)], tmp_path).returncode == 1

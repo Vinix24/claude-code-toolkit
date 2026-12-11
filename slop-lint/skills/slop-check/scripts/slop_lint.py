@@ -27,7 +27,7 @@ Draaien:
     python3 slop_lint.py                        # de map waarin je staat
     python3 slop_lint.py --profiel content      # een profiel uit de config
     python3 slop_lint.py --laag structuur       # een enkele laag
-    python3 slop_lint.py --uit komma-maar       # een regel uitzetten
+    python3 slop_lint.py --uit komma-dan        # een regel uitzetten
     python3 slop_lint.py --max-dichtheid 4      # pas falen boven een lat
 
 Configuratie: `.claude/slop-lint.json` in het project (gezocht vanaf de map
@@ -88,21 +88,59 @@ LEXICAAL = {
 # Laag 2 -- structuur. Hier zit het volume.
 # --------------------------------------------------------------------------
 
+# Een teken binnen een zin. Een punt, uitroepteken of vraagteken sluit de zin af,
+# behalve midden in een getal of adres ("1.000", "voorbeeld.nl"). Een komma zonder
+# spatie erna ("12,7") scheidt geen zinsdelen. Een enkele regelovergang hoort bij de
+# zin (afgebroken tekst); een witregel of een nieuw lijstpunt begint iets nieuws.
+_REGELOVERGANG = r"\n(?![ \t]*(?:\n|[-*+][ \t]|\d+[.)][ \t]))"
+_ZINSTEKEN = rf"(?:[^.!?,\n]|[.!?](?=\w)|,(?!\s)|{_REGELOVERGANG})"
+_ZINSKOMMA = rf",(?:[ \t]+|{_REGELOVERGANG})"
+# Een treffer begint aan het begin van een zin, nooit halverwege. Zo begint het
+# zoeken niet op elke positie in een lange zin opnieuw, en krijgt de treffer het
+# regelnummer van de zin zelf.
+_ZINSBEGIN = r"(?:\A|(?<=[.!?]\s)|(?<=[.!?][\"'”’)]\s)|(?<=\n))[ \t]*(?=\S)"
+
 STRUCTUUR = {
     "komma-en": r",\s+en\b",
-    "komma-maar": r",\s+maar\b",
     "komma-dan": r",\s+dan\b",
-    "komma-dus": r",\s+dus\b",
-    "komma-want": r",\s+want\b",
+    # ", maar", ", want" en ", dus" stonden hier als losse regels en markeerden elke
+    # komma voor die woorden. Tussen twee hoofdzinnen hoort die komma er gewoon:
+    # "De meting klopt, maar de steekproef is klein." Wie de regels volgde, hakte
+    # ook zulke zinnen in stukken en schreef staccato. De tic is de keten, niet de
+    # komma: drie of meer komma's in een zin die geen opsomming is. Het patroon
+    # vindt zinnen met drie of meer komma's; `_zinskommas` haalt de komma's van een
+    # opsomming eraf voordat er geteld wordt.
+    "kommaketen": rf"{_ZINSBEGIN}{_ZINSTEKEN}*(?:{_ZINSKOMMA}{_ZINSTEKEN}*){{3,}}",
 }
 
 # --------------------------------------------------------------------------
 # Laag 3 -- frames: een skelet met gaten.
 # --------------------------------------------------------------------------
 
+# Het corrigerende frame: "Het is niet de tool, maar de werkwijze." Een vorm van
+# zijn, gaan, zitten, draaien of worden, dan niet of geen, dan binnen ongeveer 50
+# tekens "maar". Een eerdere versie ving elke "niet ... maar" binnen 70 tekens en
+# daarmee ook een gewone tegenstelling: "Ik heb het niet getest, maar de leverancier
+# noemt het." Twee uitzonderingen. Na "er" is het een bestaanszin ("Er was geen tijd
+# voor een tweede run, maar ..."). En volgt op "maar" een onderwerp als ik, we of er,
+# dan begint daar een nieuwe hoofdzin en geen Y die de X verbetert.
+_KOPPELWERKWOORD = (
+    r"(?<!\ber )\b(?:ben|bent|is|zijn|was|waren|ga|gaat|gaan|ging|gingen|"
+    r"zit|zitten|zat|zaten|draai|draait|draaien|draaide|draaiden|"
+    r"word|wordt|worden|werd|werden)\s+(?:(?:dus|ook|echt|eigenlijk|hem|juist|helemaal)\s+)?"
+)
+# De kortste vorm van hetzelfde frame heeft geen werkwoord: een zin die met "Niet"
+# of "Geen" opent ("Niet de techniek, maar de mensen."), ook na een dubbele punt of
+# als lijstpunt. "Niet omdat" en "niet alleen" hebben een eigen regel en tellen
+# hier niet nog een keer.
+_FRAME_BEGIN = (rf"(?:{_KOPPELWERKWOORD}|(?:\A|(?<=[.!?:]\s)|(?<=[.!?:][\"'”’)]\s)|(?<=\n))"
+                r"[ \t]*(?:[-*+][ \t]+)?)")
+_GEEN_EIGEN_REGEL = r"(?!\s+(?:omdat|alleen)\b)"
+_MAAR_Y = r"\b[^.!?]{1,50}?\bmaar\b(?!\s+(?:ik|je|jij|u|hij|zij|ze|we|wij|men|er)\b)"
+
 FRAMES = {
-    "niet-X-maar-Y": r"\bniet\b[^.!?]{3,70}?\bmaar\b",
-    "geen-X-maar-Y": r"\bgeen\b[^.!?]{3,70}?\bmaar\b",
+    "niet-X-maar-Y": _FRAME_BEGIN + "niet" + _GEEN_EIGEN_REGEL + _MAAR_Y,
+    "geen-X-maar-Y": _FRAME_BEGIN + "geen" + _MAAR_Y,
     "niet-omdat-maar": r"\bniet omdat\b[^.!?]{3,90}?\bmaar\b",
     "de-vraag-is-niet": r"\bde vraag is niet\b",
     "het-probleem-is-niet": r"\bhet (echte )?probleem (is|zit|was) niet\b",
@@ -144,6 +182,88 @@ _OPSOMMING = re.compile(
 
 def _is_opsomming(zin: str) -> bool:
     return bool(_OPSOMMING.search(zin))
+
+
+# Voor de kommaketen is die herkenning verbreed. `_OPSOMMING` eist ", en" aan het
+# eind van de lijst; een Nederlandse opsomming heeft daar meestal geen komma
+# ("voorbeelden, cijfers, tabellen, grafieken en bewijs"). Daarom wordt per komma
+# gekeken wat erna komt. Een komma rijgt zinsdelen aan elkaar als het stuk erna met
+# een voegwoord, betrekkelijk voornaamwoord of onderwerp begint, of een gangbare
+# persoonsvorm bevat. Hij scheidt elementen van een opsomming als het stuk erna:
+#   - geen van beide heeft ("cijfers", "je boekhouding"), of hooguit twee woorden
+#     telt en niet met een voegwoord begint ("zou ik", "moeten");
+#   - met hetzelfde woord begint als een ander element: "eerst X, dan Y, dan Z" of
+#     "wat is gevraagd, wie keek ernaar" (vraagwoorden tellen als een woord). Niet
+#     bij en, maar, want, dus en of: een reeks ", en" is juist de keten. Ook niet
+#     bij de, het en een: "de tests waren groen, de klant was blij" is geen lijst;
+#   - de lijst afsluit: het volgt op een lijstkomma en begint met "en" of "of", of
+#     bevat dat woord ("ArXiv, DuckDuckGo en Local Document Server zijn ...");
+#   - voor een afsluitend ", en" of ", of" staat, zonder voegwoord ertussen
+#     ("die binnenkomt, niet weet ..., geen toegang heeft ..., en ...").
+# Komma's tussen haakjes tellen niet. Dezelfde keus als hierboven: bij twijfel is
+# het een lijst.
+_VOEGWOORD = (r"en|maar|want|dus|of|dan|doch|omdat|doordat|waardoor|waarna|zodat|"
+              r"terwijl|hoewel|als|toen|nadat|voordat|zodra|tenzij|mits")
+_BEGINT_MET_VOEGWOORD = re.compile(rf"^\W*(?:{_VOEGWOORD})\b", re.I)
+_BEGINT_MET_EN_OF = re.compile(r"^\W*(?:en|of)\b", re.I)
+_BEVAT_EN_OF = re.compile(r"\b(?:en|of)\b", re.I)
+_ZINSDEEL_BEGIN = re.compile(
+    rf"^\W*(?:{_VOEGWOORD}|waarmee|die|dat|wat|wie|waar|"
+    r"ik|jij|u|hij|zij|ze|we|wij|men|er)\b", re.I)
+_PERSOONSVORM = re.compile(
+    r"\b(?:is|zijn|was|waren|ben|bent|heb|hebt|heeft|hebben|had|hadden|"
+    r"wordt|worden|werd|werden|kan|kun|kunt|kunnen|kon|konden|"
+    r"moet|moeten|moest|moesten|wil|wilt|willen|wilde|wilden|"
+    r"zal|zult|zullen|zou|zouden|mag|mogen|mocht|"
+    r"gaat|gaan|ging|gingen|komt|komen|kwam|kwamen|doet|doen|deed|deden|"
+    r"zit|zat|staat|stond|ligt|lag|blijft|bleef|krijgt|kreeg|weet|wist)\b", re.I)
+_VRAAGWOORD = {"wat", "wie", "welk", "welke", "waar", "waarom", "wanneer", "hoe",
+               "hoeveel", "waarmee", "waarvoor"}
+_GEEN_REEKS = {"en", "maar", "want", "dus", "of", "de", "het", "een", ""}
+KETEN_MINIMUM = 3
+
+
+def _eerste_woord(deel: str) -> str:
+    woord = re.match(r"\W*(\w*)", deel).group(1).lower()
+    return "?" if woord in _VRAAGWOORD else woord
+
+
+def _zinskommas(zin: str) -> int:
+    """Het aantal komma's in `zin` dat zinsdelen aan elkaar rijgt, zonder de
+    komma's die de elementen van een opsomming scheiden."""
+    delen = re.split(r",\s+", re.sub(r"\([^()]*\)", "", zin))
+    if len(delen) <= KETEN_MINIMUM:
+        return len(delen) - 1
+    # Het eerste element van een lijst staat achter een dubbele punt, als die er is.
+    eerste = [_eerste_woord(delen[0].rsplit(":", 1)[-1])] + [_eerste_woord(d) for d in delen[1:]]
+    gezien: set[str] = set()
+    reeks: set[str] = set()
+    for woord in eerste:
+        (reeks if woord in gezien else gezien).add(woord)
+    reeks -= _GEEN_REEKS
+    voor_afsluiter: set[int] = set()
+    for j in range(2, len(delen)):
+        if _BEGINT_MET_EN_OF.match(delen[j]):
+            i = j - 1
+            while i >= 1 and not _BEGINT_MET_VOEGWOORD.match(delen[i]):
+                voor_afsluiter.add(i)
+                i -= 1
+
+    zinskommas = 0
+    vorige_was_lijst = False
+    for i, deel in enumerate(delen[1:], start=1):
+        voegwoord = _BEGINT_MET_VOEGWOORD.match(deel) is not None
+        lijst = (
+            not (_ZINSDEEL_BEGIN.match(deel) or _PERSOONSVORM.search(deel))
+            or (len(deel.split()) <= 2 and not voegwoord)
+            or eerste[i] in reeks
+            or i in voor_afsluiter
+            or (vorige_was_lijst and (_BEGINT_MET_EN_OF.match(deel) is not None
+                                      or (not voegwoord and _BEVAT_EN_OF.search(deel) is not None)))
+        )
+        zinskommas += not lijst
+        vorige_was_lijst = lijst
+    return zinskommas
 
 
 # --------------------------------------------------------------------------
@@ -508,6 +628,8 @@ def toets_tekst(tekst: str, lagen: dict[str, dict[str, str]] | None = None, *,
                 if not strikt and NEGEER_MARKER in fragment:
                     continue
                 if naam == "komma-en" and _is_opsomming(fragment):
+                    continue
+                if naam == "kommaketen" and _zinskommas(m.group(0)) < KETEN_MINIMUM:
                     continue
                 regelnr = 0
                 if regels:
