@@ -1,2 +1,0 @@
-[console_scripts]
-slop-lint = slop_lint:main
