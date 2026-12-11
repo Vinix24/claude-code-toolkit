@@ -129,11 +129,18 @@ _KOPPELWERKWOORD = (
     r"zit|zitten|zat|zaten|draai|draait|draaien|draaide|draaiden|"
     r"word|wordt|worden|werd|werden)\s+(?:(?:dus|ook|echt|eigenlijk|hem|juist|helemaal)\s+)?"
 )
+# De kortste vorm van hetzelfde frame heeft geen werkwoord: een zin die met "Niet"
+# of "Geen" opent ("Niet de techniek, maar de mensen."), ook na een dubbele punt of
+# als lijstpunt. "Niet omdat" en "niet alleen" hebben een eigen regel en tellen
+# hier niet nog een keer.
+_FRAME_BEGIN = (rf"(?:{_KOPPELWERKWOORD}|(?:\A|(?<=[.!?:]\s)|(?<=[.!?:][\"'”’)]\s)|(?<=\n))"
+                r"[ \t]*(?:[-*+][ \t]+)?)")
+_GEEN_EIGEN_REGEL = r"(?!\s+(?:omdat|alleen)\b)"
 _MAAR_Y = r"\b[^.!?]{1,50}?\bmaar\b(?!\s+(?:ik|je|jij|u|hij|zij|ze|we|wij|men|er)\b)"
 
 FRAMES = {
-    "niet-X-maar-Y": _KOPPELWERKWOORD + "niet" + _MAAR_Y,
-    "geen-X-maar-Y": _KOPPELWERKWOORD + "geen" + _MAAR_Y,
+    "niet-X-maar-Y": _FRAME_BEGIN + "niet" + _GEEN_EIGEN_REGEL + _MAAR_Y,
+    "geen-X-maar-Y": _FRAME_BEGIN + "geen" + _MAAR_Y,
     "niet-omdat-maar": r"\bniet omdat\b[^.!?]{3,90}?\bmaar\b",
     "de-vraag-is-niet": r"\bde vraag is niet\b",
     "het-probleem-is-niet": r"\bhet (echte )?probleem (is|zit|was) niet\b",

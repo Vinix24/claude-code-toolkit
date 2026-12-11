@@ -207,11 +207,33 @@ def test_corrigerend_frame_wordt_gevangen(zin, naam):
     assert naam in namen(zin)
 
 
+@pytest.mark.parametrize("zin,naam", [
+    ("Niet de techniek, maar de mensen.", "niet-X-maar-Y"),
+    ("Het werkt. Niet de techniek maar de mensen.", "niet-X-maar-Y"),
+    ("Wat ik zoek: niet een dashboard, maar een rapport in je inbox.", "niet-X-maar-Y"),
+    ("- Niet als losse app, maar als deel van je werk.", "niet-X-maar-Y"),
+    ("Geen theorie, maar een aanpak die je deze week kunt starten.", "geen-X-maar-Y"),
+])
+def test_corrigerend_frame_zonder_werkwoord_aan_het_begin_van_de_zin(zin, naam):
+    assert naam in namen(zin)
+
+
+@pytest.mark.parametrize("zin,eigen_regel", [
+    ("Niet omdat het moet, maar omdat het werkt.", "niet-omdat-maar"),
+    ("Het is niet alleen snel, maar ook goedkoop.", "niet-alleen-maar-ook"),
+])
+def test_frame_met_eigen_regel_telt_niet_dubbel(zin, eigen_regel):
+    gevonden = namen(zin)
+    assert eigen_regel in gevonden
+    assert "niet-X-maar-Y" not in gevonden
+
+
 @pytest.mark.parametrize("zin", [
     "Ik heb het niet getest, maar de leverancier noemt het in zijn documentatie.",
     "Er was geen tijd voor een tweede run, maar de eerste gaf al genoeg.",
     "Het is nog niet af, maar we leveren het toch.",
     "Ik heb geen bezwaar, maar wel een vraag.",
+    "Niet iedereen doet dat, maar ik wel.",
 ])
 def test_gewone_tegenstelling_is_geen_corrigerend_frame(zin):
     gevonden = namen(zin)
