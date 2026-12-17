@@ -1,6 +1,6 @@
 # claude-code-toolkit
 
-Small, composable, local-first tools for [Claude Code](https://claude.com/claude-code). Each lives in its own folder, is independently usable, and ships with its own README. No telemetry. Of the scripts, only `php-lek-check` makes a network request, to your own site. Skills such as `reverse-engineer` let Claude search the web with its own tools. Everything a tool hands to Claude, such as linter findings, a handover or a check result, becomes part of your Claude session, like anything else you type there.
+Small, composable, local-first tools for [Claude Code](https://claude.com/claude-code). Each lives in its own folder, is independently usable, and ships with its own README. No telemetry. Some scripts use the network: `php-lek-check` requests your own site, and `explainer-video` and `opnames-naar-tekst` download what they need to run. Skills such as `reverse-engineer` let Claude search the web with its own tools. Everything a tool hands to Claude, such as linter findings, a handover or a check result, becomes part of your Claude session, like anything else you type there.
 
 ## Tools
 
@@ -14,6 +14,7 @@ Small, composable, local-first tools for [Claude Code](https://claude.com/claude
 | [`php-lek-check/`](php-lek-check/) | Dutch check for website owners on PHP2Shell: reads the PHP signals your own site shows and writes a message for your host. Its README opens with that message, because for most owners the message is all they need. It fetches one page of your own site and follows at most five redirects on the same host. |
 | [`reverse-engineer/`](reverse-engineer/) | Dutch skill that helps you build what a LinkedIn post promises or asks for. Chooses the form first, from a paste prompt to "just buy it", and names the hard part, the time and what self-build does not do. Ships with a paste prompt for ChatGPT and Claude in the browser. |
 | [`onder-de-motorkap/`](onder-de-motorkap/) | Dutch skill that explains what each part of an AI build does and why, also for someone else's tool. Every statement is labelled seen, inferred or unknown. Ships with a paste prompt. |
+| [`opnames-naar-tekst/`](opnames-naar-tekst/) | Dutch skill that transcribes every video and recording in a folder on your own computer, on Windows and macOS. One command, one text file per recording, and Claude asks before it reads any of them. Ships with a paste prompt that does the same without the plugin. |
 
 More tools land here over time. Each folder is self-contained: read its README, run its installer.
 
@@ -23,7 +24,7 @@ Each folder under [`diy/`](diy/) is the ready-made version of one DIY blog on [v
 
 ## Philosophy
 
-- **Local-first.** The scripts read and write under `~/.claude/`, your local transcripts and your own project folder. None of them has its own server or telemetry. `php-lek-check` only requests your own site. What a hook or skill shows Claude goes into your Claude session, and the paste prompts run in the Claude or ChatGPT you already use.
+- **Local-first.** The scripts read and write under `~/.claude/`, your local transcripts and your own project folder. None of them has its own server or telemetry. `php-lek-check` only requests your own site. `opnames-naar-tekst` only downloads its packages and speech model. What a hook or skill shows Claude goes into your Claude session, and the paste prompts run in the Claude or ChatGPT you already use.
 - **Composable.** Each tool does one thing and is usable on its own.
 - **Honest numbers.** Where a tool reports cost, it labels it as the API-equivalent (list rates), not your subscription bill.
 

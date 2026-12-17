@@ -1,0 +1,38 @@
+name: opnames-naar-tekst
+
+on:
+  pull_request:
+    paths: ["opnames-naar-tekst/**", ".github/workflows/opnames-naar-tekst.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install uv the way the skill does (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+          "$env:USERPROFILE\.local\bin" | Out-File -FilePath $env:GITHUB_PATH -Append
+      - name: Install uv the way the skill does (Mac)
+        if: runner.os == 'macOS'
+        run: |
+          curl -LsSf https://astral.sh/uv/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Run the script the way the skill does
+        run: uv run opnames-naar-tekst/skills/opnames-naar-tekst/scripts/opnames_naar_tekst.py . --lijst
+      - name: Tests, with a real video
+        env:
+          OPNAMES_ECHT: "1"
+          PYTHONUTF8: "1"
+        run: uv run --no-project --python 3.12 --with pytest --with faster-whisper==1.2.1 --with "av<17" pytest -v -s opnames-naar-tekst/tests

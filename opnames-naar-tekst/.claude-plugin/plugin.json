@@ -1,0 +1,8 @@
+{
+  "name": "opnames-naar-tekst",
+  "version": "1.0.0",
+  "description": "Dutch skill that transcribes every video and recording in a folder on your own computer, on Windows and macOS. Shows the list first, skips what is done, and puts one text file per recording in one folder. Claude reads the texts only after you say which ones it may read. Comes with a paste prompt that does the same without the plugin.",
+  "author": {
+    "name": "Vinix24"
+  }
+}
