@@ -105,6 +105,15 @@ def test_grafische_chip_valt_terug_op_de_processor(monkeypatch):
     assert geladen == ["mps", "cpu"]
 
 
+def test_tekst_na_het_einde_valt_weg():
+    from types import SimpleNamespace as N
+
+    uitschrijven = o.Uitschrijver.__new__(o.Uitschrijver)
+    stukken = [N(start=0, end=9, text="Tot de volgende keer."), N(start=10, end=40, text="Thank you.")]
+    uitschrijven.pijplijn = N(transcribe=lambda *a, **k: (iter(stukken), N(language="nl")))
+    assert uitschrijven.draai(Path("x"), None, 10) == ([(0, 9, "Tot de volgende keer.")], "nl")
+
+
 def test_lijst_schrijft_niets(tmp_path):
     maak_wav(tmp_path / "les één.wav")
     uit = draai(tmp_path, "--lijst")

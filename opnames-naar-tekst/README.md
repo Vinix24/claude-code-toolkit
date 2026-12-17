@@ -59,7 +59,7 @@ uv run opnames_naar_tekst.py "Mijn trainingen" --zonder "klanten"
 
 - Het scheidt geen sprekers en haalt geen namen weg.
 - Het leest geen tekst die alleen in beeld staat, zoals slides.
-- Het controleert de tekst niet. Namen en vaktermen zijn de zwakke plek, dus lees na voordat je iets deelt.
+- Het controleert de tekst niet. Namen en vaktermen zijn de zwakke plek. Bij stilte kan het model een korte zin verzinnen, zoals "Thank you." aan het eind. Lees dus na voordat je iets deelt.
 - Een gekochte cursus van een ander wordt hiermee geen eigen materiaal.
 
 Wil je gesprekken en vergaderingen uitschrijven terwijl ze lopen? Daarvoor is [OnCue](https://github.com/Vinix24/OnCue), een notulist die op je eigen computer draait.

@@ -19,4 +19,6 @@ Maak per opname één tekstbestand met tijden erbij, in de map transcripten. Sla
 | "sla over wat al klaar is" | Een map met vijftig trainingen loopt een keer vast. Dan begin je niet opnieuw |
 | "lees de teksten pas als ik dat zeg" | Het uitschrijven blijft op je computer. Zodra Claude een tekst leest, gaat die tekst naar Claude |
 
+Getest op 17 december 2026 in een schone Claude Code-sessie op een Mac, met een video van tien minuten en een korte Nederlandse opname. In die test stond er aan het eind van de lange video één verzonnen zin ("Thank you."). Claude meldde dat zelf. Namen en vaktermen blijven de zwakke plek, dus lees na.
+
 Wil je liever dat het elke keer hetzelfde gaat? Dan is er [de skill](README.md).

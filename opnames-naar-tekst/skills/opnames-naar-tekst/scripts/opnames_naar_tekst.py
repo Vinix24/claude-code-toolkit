@@ -159,10 +159,12 @@ class Uitschrijver:
             return self.draai(bron, taal, duur)
 
     def draai(self, bron: Path, taal: str | None, duur: float) -> tuple[list[tuple[float, float, str]], str]:
-        # vad_filter slaat stiltes over. Zonder dat verzint Whisper daar tekst.
+        # Bij stilte verzint Whisper soms een zin. vad_filter slaat stiltes over.
         segmenten, info = self.pijplijn.transcribe(str(bron), language=taal, vad_filter=True, batch_size=BUNDEL)
         uit, gemeld = [], 0
         for s in segmenten:
+            if duur and s.start >= duur:
+                continue  # tekst na het einde van de opname is verzonnen
             uit.append((s.start, s.end, s.text))
             procent = int(100 * s.end / duur) if duur else 0
             if gemeld + 25 <= procent < 100:
