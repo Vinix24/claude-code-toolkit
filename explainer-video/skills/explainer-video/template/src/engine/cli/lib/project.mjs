@@ -3,6 +3,7 @@
 // node:path, child processes are started without a shell.
 
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -170,14 +171,49 @@ export const reportFailure = (err) => {
   }
 };
 
+const bundles = new Set();
+let cleaningUp = false;
+
+/** Removes the bundles this process made. A bundle is a copy of src/ and public/, often tens of megabytes. */
+const removeBundles = () => {
+  for (const dir of bundles) {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+  bundles.clear();
+};
+
+/**
+ * Remembers a bundle so it is removed when this process ends, also on Ctrl+C. Only folders
+ * that Remotion made in the system's temporary folder are removed, never one you named yourself.
+ */
+const removeOnExit = (dir) => {
+  const inTemp = path.dirname(path.resolve(dir)) === fs.realpathSync(os.tmpdir()) || path.dirname(path.resolve(dir)) === path.resolve(os.tmpdir());
+  if (!inTemp || !path.basename(dir).startsWith("remotion-webpack-bundle-")) {
+    return;
+  }
+  bundles.add(dir);
+  if (cleaningUp) {
+    return;
+  }
+  cleaningUp = true;
+  process.on("exit", removeBundles);
+  for (const signal of ["SIGINT", "SIGTERM"]) {
+    process.on(signal, () => {
+      removeBundles();
+      process.exit(signal === "SIGINT" ? 130 : 143);
+    });
+  }
+};
+
 /**
  * Bundles src/ once; the result serves every still and video of this run. The entry point
  * is src/index.ts (your Root), or another one such as the screen demo entry of the engine.
+ * The bundle lands in the system's temporary folder and is removed when the command ends.
  */
 export const bundleProject = async ({ publicDir = path.join(ROOT, "public"), quiet = false, entryPoint = path.join(ROOT, "src", "index.ts") } = {}) => {
   const { bundle } = await import("@remotion/bundler");
   let last = -1;
-  return bundle({
+  const dir = await bundle({
     entryPoint,
     publicDir,
     onProgress: (progress) => {
@@ -188,6 +224,8 @@ export const bundleProject = async ({ publicDir = path.join(ROOT, "public"), qui
       }
     },
   });
+  removeOnExit(dir);
+  return dir;
 };
 
 /**

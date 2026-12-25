@@ -69,6 +69,7 @@ Everything brand-related goes into one file, `brand.json`, checked with a zod sc
 | `captions.maxWordsPerPage` | Words shown at a time | 3 words in 9:16, 5 words in 4:5, 7 in 16:9 |
 | `clips.formats` | Which clip formats `render` makes | `["9x16", "16x9"]` |
 | `clips.nameLine`, `creditLine` | The speaker's name and the "from ..." line on a clip | both `true` |
+| `clips.lineScale` | Size of the name and credit lines as a factor, 0.6 to 2 | 1 |
 | `clips.endCard`, `endCardSeconds` | A quiet card with your logo, a line and your website after a clip | `false`, 2.5 |
 
 `scale`, `position`, `offsetY` and `maxWordsPerPage` take one value or a value per format: `{"9x16": 3, "16x9": 6}`. An unknown field or a wrong value is refused with the field's name. Complete examples are in `src/engine/examples/` of a project: a neutral `brand.example.json`, `brand.local-font.example.json` (a font file, an underline, an end card) and `clip.example.json`.
@@ -133,10 +134,10 @@ The skill can also cut and join recordings: it drops filler words and silences, 
 From a long video to captioned fragments. **Tested on macOS only.**
 
 - **Finding moments.** `clips transcript <video>` transcribes the whole video on your computer and writes every sentence with its start and end. Claude proposes clips from it; you choose.
-- **clip.json** per clip: the source, `start` and `end` in seconds, optional `cut` (stretches removed inside the clip), `name`, `credit`, `speaker` (`left`, `right` or `any`: the side of their own camera picture the speaker sits on, which tells two cameras apart), `terms` (names Whisper should spell right) and `words` (corrections by word number).
+- **clip.json** per clip: the source, `start` and `end` in seconds, optional `cut` (stretches removed inside the clip), `name`, `otherName` (the other person, shown when they come into view), `credit`, `speaker` (`left`, `right` or `any`: the side of their own camera picture the speaker sits on, which tells two cameras apart), `terms` (names Whisper should spell right) and `words` (corrections by word number).
 - **The clip says what was said.** Corrections fix misheard words. Nothing is rewritten or reordered. The other person's "yes" can be left out of the captions; it stays audible.
 - **The crop.** Where the format is narrower than the source, the picture is cropped on the face in view, once per camera shot, without movement inside a shot. Camera changes are found with ffmpeg. Faces are found with Apple's Vision framework, on your Mac. **On Windows and Linux there is no face detection**: the crop is centred and `focus` in clip.json aims it by hand.
-- **The lines.** The name line shows in the first shot of at least two seconds in which the speaker is in view, so nobody else gets their name. The credit line stays.
+- **The lines.** The name line slides in in the first shot of at least two seconds in which the speaker is in view, so nobody else gets their name, and slides out again. `otherName` does the same for the other person. The credit line stays.
 - **Stills first.** One still per camera shot with the safe zone drawn in, and a contact sheet, before anything is rendered.
 - Output: H.264 MP4 at the frame rate of the source (rounded), with the sound of the source.
 

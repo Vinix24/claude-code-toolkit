@@ -26,6 +26,7 @@
     "formats": ["9x16", "16x9"],
     "nameLine": true,
     "creditLine": true,
+    "lineScale": 1,
     "endCard": false,
     "endCardSeconds": 2.5
   },

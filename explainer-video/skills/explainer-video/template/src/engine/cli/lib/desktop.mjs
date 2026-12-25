@@ -145,6 +145,8 @@ export const screenCheck = ({ display = 0 } = {}) => {
     const result = spawnSync("ffmpeg", ["-hide_banner", "-loglevel", "error", ...input.args, "-t", "1", "-vf", filters, "-c:v", "libx264", "-preset", "ultrafast", "-y", file], {
       encoding: "utf8",
       timeout: 20_000,
+      // ffmpeg catches SIGTERM and then keeps waiting for a screen that never answers.
+      killSignal: "SIGKILL",
     });
     if (result.status !== 0 || !fs.existsSync(file)) {
       return { ok: false, grabber: input.grabber, reason: (result.stderr || result.error?.message || "ffmpeg failed").trim().split("\n").slice(-3).join(" ") };

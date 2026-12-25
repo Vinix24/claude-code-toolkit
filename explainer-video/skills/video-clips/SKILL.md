@@ -46,7 +46,7 @@ without it the active word sits in a box in the accent colour.
   "offsetY": 0,
   "maxWordsPerPage": { "9x16": 3, "4x5": 5, "16x9": 7 }
 },
-"clips": { "formats": ["9x16", "16x9"], "nameLine": true, "creditLine": true, "endCard": false, "endCardSeconds": 2.5 }
+"clips": { "formats": ["9x16", "16x9"], "nameLine": true, "creditLine": true, "lineScale": 1, "endCard": false, "endCardSeconds": 2.5 }
 ```
 
 - `highlight.style`: `box` (a filled box behind the active word), `color` (the word in a
@@ -54,6 +54,7 @@ without it the active word sits in a box in the accent colour.
   the accent; `textColor` is the text on a box.
 - `color`: the colour of the other words and of the name line. Set it for a light brand:
   captions lie over video, so they need a light colour.
+- `clips.lineScale` (0.6 to 2) sizes the name and credit lines; raise it when they are small on a phone.
 - `scale` (0.5 to 1.6), `position` (`bottom`, `middle`, `top`), `offsetY` (pixels, down is
   positive) and `maxWordsPerPage` take one value, or a value per format.
 - A font file of the user's own: `"font": {"source": "local", "family": "Brand Sans", "files":
@@ -107,6 +108,8 @@ One folder per clip, `clips/<name>/clip.json`. Every time is in seconds of the s
 - `speaker` tells two cameras apart: `left` or `right` is the side of their own picture the
   speaker sits on; `any` (the default) counts every face. The name line only shows while the
   speaker is in view, so the other person never gets the speaker's name.
+- `otherName` is the other person in a two-camera clip. It shows when their face comes into
+  view and needs `speaker` set to `left` or `right`.
 - Optional: `cut` (stretches to remove inside the clip), `words` (corrections, below),
   `focus` (aim the crop by hand: `{"from": 780, "to": 786.5, "x": 0.35, "y": 0.3}` as
   fractions of the picture), `closing` (`text` and `url` of the end card), `model`

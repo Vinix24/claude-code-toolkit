@@ -227,6 +227,24 @@ export const nameWindow = (shots) => {
 };
 
 /**
+ * The other person's name line: the first shot of at least two seconds that shows a face that
+ * is not the speaker's. Only known when `speaker` says which side the speaker sits on.
+ * @param {readonly ClipShot[]} shots
+ * @param {"left" | "right" | "any"} [speaker]
+ */
+export const otherNameWindow = (shots, speaker = "any") => {
+  if (speaker === "any") {
+    return null;
+  }
+  const shot = shots.find((s) => !s.speaker && s.toMs - s.fromMs >= NAME_MIN_MS);
+  if (!shot) {
+    return null;
+  }
+  const fromMs = shot.fromMs === 0 ? 300 : shot.fromMs;
+  return { fromMs, toMs: Math.min(shot.toMs, fromMs + NAME_MAX_MS) };
+};
+
+/**
  * The whole edit. Words, face samples and camera cuts are in source seconds; `clip.offset`
  * is where the working copy of the video starts in the source.
  * @param {{config: ClipConfig, words: readonly ClipWord[], faces: readonly FaceSample[] | null, cameraCuts: readonly number[], clip: {src: string, width: number, height: number, fps: number, offset: number, sourceDuration: number}, lang?: string}} options
@@ -238,6 +256,7 @@ export const buildClip = ({ config, words, faces, cameraCuts, clip, lang }) => {
   const segments = buildSegments({ start, end, cut: config.cut });
   const { shots, freezeMs } = dropFlash(buildShots({ cameraCuts, faces, segments, speaker: config.speaker, focus: config.focus }));
   const shown = config.name ? nameWindow(shots) : null;
+  const other = config.otherName ? otherNameWindow(shots, config.speaker) : null;
   return {
     fps: clip.fps,
     durationMs: segments[segments.length - 1].toMs,
@@ -248,6 +267,7 @@ export const buildClip = ({ config, words, faces, cameraCuts, clip, lang }) => {
     shots,
     captions: clipCaptions(applyCorrections(words, config.words), segments),
     name: shown && config.name ? { text: config.name, ...shown } : null,
+    otherName: other && config.otherName ? { text: config.otherName, ...other } : null,
     credit: config.credit ?? null,
     closing: config.closing ?? null,
     lang: lang ?? config.language ?? "en",

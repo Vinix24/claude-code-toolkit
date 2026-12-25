@@ -104,6 +104,8 @@ test("clip.json and the new brand fields: the good ones pass and each mistake is
   refusedWith(() => parseBrand({ ...dark, captions: { position: "left" } }), '"bottom", "middle" or "top"');
   refusedWith(() => parseBrand({ ...dark, clips: { formats: ["1x1"] } }), 'clips.formats holds "9x16", "4x5" and/or "16x9"');
   refusedWith(() => parseBrand({ ...dark, clips: { endCard: "yes" } }), "endCard");
+  refusedWith(() => parseBrand({ ...dark, clips: { lineScale: 4 } }), "clips.lineScale is between 0.6 and 2");
+  assert.equal(parseClip({ source: "a.mp4", otherName: " Robin Host " }).otherName, "Robin Host");
 });
 
 test("prepare, shots and edit: the working copy, one camera change, the cut and the corrected words", { skip, timeout: 5 * 60 * 1000 }, () => {
