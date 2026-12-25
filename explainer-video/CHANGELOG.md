@@ -16,6 +16,8 @@ Clips: a second name line, lines you can scale, and a clip without sound.
 - Every command removes its webpack bundle from the system's temporary folder when it ends,
   also on Ctrl+C. Until now each run left a bundle behind, a copy of `src/` and `public/` of
   tens of megabytes; a day of rendering filled gigabytes.
+- `screen.mjs doctor` no longer hangs when macOS does not hand over the screen; it stops after
+  20 seconds and says so.
 
 ## 1.2.0 (2026-12-03)
 
